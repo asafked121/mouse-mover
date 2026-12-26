@@ -3,10 +3,9 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Mouse Mover"
         Icon="pack://application:,,,/Assets/MouseMover.ico"
-        Width="400"
-        Height="560"
-        MinWidth="360"
-        MinHeight="480"
+        Width="420"
+        MinWidth="380"
+        SizeToContent="Height"
         ResizeMode="CanMinimize"
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource WindowBackgroundBrush}"
@@ -28,10 +27,10 @@
     <!-- Main content layer -->
     <ScrollViewer VerticalScrollBarVisibility="Auto"
                   HorizontalScrollBarVisibility="Disabled">
-      <StackPanel Margin="22,18,22,20">
+      <StackPanel Margin="20,14,20,14">
 
         <!-- Header row -->
-        <Grid Margin="0,0,0,14">
+        <Grid Margin="0,0,0,10">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="Auto" />
@@ -70,8 +69,8 @@
                 BorderBrush="{DynamicResource NoticeBorderBrush}"
                 BorderThickness="1"
                 CornerRadius="10"
-                Padding="12"
-                Margin="0,0,0,12">
+                Padding="12,10"
+                Margin="0,0,0,10">
           <StackPanel>
             <TextBlock Text="New here? Take a quick 1-minute tour to see how everything works."
                        TextWrapping="Wrap"
@@ -106,8 +105,8 @@
                 BorderBrush="{DynamicResource AccentBrush}"
                 BorderThickness="1.5"
                 CornerRadius="10"
-                Padding="12"
-                Margin="0,0,0,12">
+                Padding="12,10"
+                Margin="0,0,0,10">
           <StackPanel>
             <TextBlock Text="{Binding UpdatePromptMessage}"
                        TextWrapping="Wrap"
@@ -145,8 +144,8 @@
                 BorderBrush="{DynamicResource NoticeBorderBrush}"
                 BorderThickness="1"
                 CornerRadius="10"
-                Padding="12,10"
-                Margin="0,0,0,12">
+                Padding="12,8"
+                Margin="0,0,0,10">
           <Grid>
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="*" />
@@ -178,16 +177,16 @@
                 BorderBrush="{DynamicResource CardBorderBrush}"
                 BorderThickness="1"
                 CornerRadius="14"
-                Padding="20,22"
-                Margin="0,0,0,14">
+                Padding="18,16"
+                Margin="0,0,0,10">
           <StackPanel HorizontalAlignment="Center">
 
             <!-- Status pill: color + icon + plain-English text -->
             <Border x:Name="StatusPill"
                     CornerRadius="18"
-                    Padding="14,6"
+                    Padding="14,5"
                     HorizontalAlignment="Center"
-                    Margin="0,0,0,18"
+                    Margin="0,0,0,12"
                     AutomationProperties.Name="{Binding StatusAutomationName}"
                     AutomationProperties.HelpText="Shows whether Mouse Mover is currently active.">
               <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -209,8 +208,8 @@
             <Button x:Name="PrimaryStartStopButton"
                     Command="{Binding PrimaryActionCommand}"
                     MinWidth="210"
-                    MinHeight="54"
-                    Padding="24,12"
+                    MinHeight="50"
+                    Padding="24,10"
                     FontSize="17"
                     FontWeight="SemiBold"
                     Foreground="White"
@@ -236,8 +235,8 @@
                        TextAlignment="Center"
                        TextWrapping="Wrap"
                        FontSize="12.5"
-                       Margin="0,12,0,0"
-                       MaxWidth="290"
+                       Margin="0,10,0,0"
+                       MaxWidth="320"
                        Foreground="{DynamicResource SecondaryTextBrush}" />
           </StackPanel>
         </Border>
@@ -247,21 +246,21 @@
                 BorderBrush="{DynamicResource CardBorderBrush}"
                 BorderThickness="1"
                 CornerRadius="14"
-                Padding="18,16"
-                Margin="0,0,0,14">
+                Padding="16,12"
+                Margin="0,0,0,10">
           <StackPanel>
             <StackPanel x:Name="TimingAndAutoStopPanel">
               <TextBlock Text="How often to nudge"
                          FontSize="13"
                          FontWeight="SemiBold"
-                         Margin="0,0,0,6"
+                         Margin="0,0,0,4"
                          Foreground="{DynamicResource PrimaryTextBrush}" />
               <ComboBox ItemsSource="{Binding IntervalOptions}"
                         SelectedValue="{Binding SelectedInterval, Mode=TwoWay}"
                         SelectedValuePath="Value"
                         DisplayMemberPath="Label"
-                        MinHeight="34"
-                        Margin="0,0,0,14"
+                        MinHeight="32"
+                        Margin="0,0,0,10"
                         FontSize="13"
                         TabIndex="2"
                         FocusVisualStyle="{StaticResource AccessibleFocusVisual}"
@@ -271,14 +270,14 @@
               <TextBlock Text="Auto-stop timer"
                          FontSize="13"
                          FontWeight="SemiBold"
-                         Margin="0,0,0,6"
+                         Margin="0,0,0,4"
                          Foreground="{DynamicResource PrimaryTextBrush}" />
               <ComboBox ItemsSource="{Binding AutoStopOptions}"
                         SelectedValue="{Binding SelectedAutoStop, Mode=TwoWay}"
                         SelectedValuePath="Value"
                         DisplayMemberPath="Label"
-                        MinHeight="34"
-                        Margin="0,0,0,14"
+                        MinHeight="32"
+                        Margin="0,0,0,10"
                         FontSize="13"
                         TabIndex="3"
                         FocusVisualStyle="{StaticResource AccessibleFocusVisual}"
@@ -302,9 +301,9 @@
         <TextBlock Text="If you're working inside an administrator window, Mouse Mover still keeps your computer awake—and gentle cursor nudges pick right back up as soon as you switch back to a regular app."
                    TextWrapping="Wrap"
                    FontSize="11.5"
-                   LineHeight="17"
+                   LineHeight="16"
                    Foreground="{DynamicResource SecondaryTextBrush}"
-                   Margin="0,0,0,12" />
+                   Margin="0,0,0,8" />
 
         <!-- Version & Check for updates footer -->
         <Grid>

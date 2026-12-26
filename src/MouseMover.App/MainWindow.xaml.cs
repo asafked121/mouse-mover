@@ -16,6 +16,7 @@ public partial class MainWindow : Window
     public MainWindow(MainViewModel viewModel, TrayIconService trayIcon, Func<bool> isQuitting)
     {
         InitializeComponent();
+        MaxHeight = Math.Max(480, SystemParameters.WorkArea.Height - 40);
         _viewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
         _trayIcon = trayIcon ?? throw new ArgumentNullException(nameof(trayIcon));
         _isQuitting = isQuitting ?? throw new ArgumentNullException(nameof(isQuitting));
