@@ -1,13 +1,23 @@
-name: CI and Release (macOS)
+name: CI (macOS)
 
 on:
   push:
     branches:
       - main
-    tags:
-      - "mac-v*"
+    paths:
+      - "src/MouseMover.MacOS/**"
+      - "installer/build-macos-dmg.sh"
+      - ".github/workflows/ci-macos.yml"
   pull_request:
+    paths:
+      - "src/MouseMover.MacOS/**"
+      - "installer/build-macos-dmg.sh"
+      - ".github/workflows/ci-macos.yml"
   workflow_dispatch:
+
+concurrency:
+  group: ci-macos-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -32,19 +42,10 @@ jobs:
           fi
           echo "macOS security invariant check passed."
 
-      - name: Determine version
-        id: version
-        run: |
-          ver="1.0.0"
-          if [[ "$GITHUB_REF" =~ ^refs/tags/mac-v(.+)$ ]]; then
-            ver="${BASH_REMATCH[1]}"
-          fi
-          echo "app_version=$ver" >> "$GITHUB_OUTPUT"
-
       - name: Build universal .app bundle and DMG
         run: |
           chmod +x installer/build-macos-dmg.sh
-          installer/build-macos-dmg.sh --version "${{ steps.version.outputs.app_version }}" --universal
+          installer/build-macos-dmg.sh --version 1.0.0 --universal
 
       - name: Smoke-test DMG mount and app bundle
         run: |
@@ -56,7 +57,7 @@ jobs:
           test -L "$MOUNT_DIR/Applications"
           echo "macOS DMG smoke test passed."
 
-      - name: Upload macOS release artifacts
+      - name: Upload macOS artifact
         uses: actions/upload-artifact@v4
         with:
           name: MouseMover-macOS
@@ -64,32 +65,3 @@ jobs:
             installer/output/MouseMover-macOS.dmg
             installer/output/SHA256SUMS.txt
           if-no-files-found: error
-
-  publish-release-macos:
-    name: Publish GitHub Release (macOS)
-    if: startsWith(github.ref, 'refs/tags/mac-v')
-    needs: build-test-package-macos
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-
-    steps:
-      - name: Download macOS release artifacts
-        uses: actions/download-artifact@v4
-        with:
-          name: MouseMover-macOS
-          path: release-assets
-
-      - name: Create GitHub Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GITHUB_REF_NAME: ${{ github.ref_name }}
-        run: |
-          gh release create "${GITHUB_REF_NAME}" \
-            --repo "${{ github.repository }}" \
-            --title "Mouse Mover for macOS ${GITHUB_REF_NAME#mac-}" \
-            --latest=false \
-            release-assets/MouseMover-macOS.dmg \
-            release-assets/SHA256SUMS.txt \
-            --generate-notes \
-            --verify-tag

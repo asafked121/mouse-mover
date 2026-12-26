@@ -86,7 +86,6 @@ public struct UpdateDownloadResult: Equatable, Sendable {
 public enum UpdateReleaseParser {
     public static let installerAssetName = "MouseMover-macOS.dmg"
     public static let checksumsAssetName = "SHA256SUMS.txt"
-    public static let macTagPrefix = "mac-v"
 
     public static let allowedHosts: Set<String> = [
         "api.github.com",
@@ -94,17 +93,6 @@ public enum UpdateReleaseParser {
         "objects.githubusercontent.com",
         "release-assets.githubusercontent.com",
     ]
-
-    public static func parseMacTagVersion(_ tagName: String?) -> SemanticVersion? {
-        guard let trimmed = tagName?.trimmingCharacters(in: .whitespacesAndNewlines),
-              trimmed.count > macTagPrefix.count,
-              trimmed.lowercased().hasPrefix(macTagPrefix) else {
-            return nil
-        }
-
-        let versionSuffix = String(trimmed.dropFirst(macTagPrefix.count))
-        return parseTagVersion(versionSuffix)
-    }
 
     public static func parseTagVersion(_ tagName: String?) -> SemanticVersion? {
         guard var trimmed = tagName?.trimmingCharacters(in: .whitespacesAndNewlines),
@@ -182,7 +170,7 @@ public enum UpdateReleaseParser {
                     continue
                 }
                 guard let tagName = release["tag_name"] as? String,
-                      let version = parseMacTagVersion(tagName) else {
+                      let version = parseTagVersion(tagName) else {
                     continue
                 }
                 if bestRelease == nil || version > bestRelease!.version {
@@ -211,7 +199,7 @@ public enum UpdateReleaseParser {
 
     private static func evaluateSingleReleaseObject(_ root: [String: Any], currentVersion: SemanticVersion) -> UpdateCheckResult {
         guard let tagName = root["tag_name"] as? String,
-              let latestVersion = parseMacTagVersion(tagName) else {
+              let latestVersion = parseTagVersion(tagName) else {
             return failedResult(currentVersion: currentVersion)
         }
 

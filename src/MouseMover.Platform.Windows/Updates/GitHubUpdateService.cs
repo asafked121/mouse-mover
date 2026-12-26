@@ -17,7 +17,7 @@ namespace MouseMover.Platform.Windows.Updates;
 /// </summary>
 public sealed class GitHubUpdateService : IUpdateService, IDisposable
 {
-    public const string LatestReleaseApiUrl = "https://api.github.com/repos/asafked121/mouse-mover/releases?per_page=20";
+    public const string LatestReleaseApiUrl = "https://api.github.com/repos/asafked121/mouse-mover/releases/latest";
 
     private const int MaxRedirects = 5;
     private const long MaxChecksumsBytes = 64 * 1024;          // 64 KB

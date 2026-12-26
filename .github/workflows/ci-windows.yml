@@ -1,20 +1,38 @@
-name: CI and Release (Windows)
+name: CI (Windows)
 
 on:
   push:
     branches:
       - main
-    tags:
-      - "v*"
+    paths:
+      - "MouseMover.sln"
+      - "src/MouseMover.Core/**"
+      - "src/MouseMover.Platform.Windows/**"
+      - "src/MouseMover.App/**"
+      - "tests/**"
+      - "installer/MouseMover.iss"
+      - ".github/workflows/ci-windows.yml"
   pull_request:
+    paths:
+      - "MouseMover.sln"
+      - "src/MouseMover.Core/**"
+      - "src/MouseMover.Platform.Windows/**"
+      - "src/MouseMover.App/**"
+      - "tests/**"
+      - "installer/MouseMover.iss"
+      - ".github/workflows/ci-windows.yml"
   workflow_dispatch:
+
+concurrency:
+  group: ci-windows-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
-  build-test-package:
-    name: Build, Test, Audit & Package
+  build-test-package-windows:
+    name: Build, Test, Audit & Package (Windows)
     runs-on: windows-latest
 
     steps:
@@ -76,16 +94,6 @@ jobs:
           }
           Write-Host "Security invariant check passed."
 
-      - name: Determine version
-        id: version
-        shell: pwsh
-        run: |
-          $ver = "1.0.0"
-          if ($env:GITHUB_REF -match "^refs/tags/v(.+)$") {
-            $ver = $Matches[1]
-          }
-          "app_version=$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
-
       - name: Publish self-contained win-x64 executable
         run: >-
           dotnet publish src/MouseMover.App/MouseMover.App.csproj
@@ -93,32 +101,8 @@ jobs:
           -c Release
           -r win-x64
           --self-contained true
-          -p:Version=${{ steps.version.outputs.app_version }}
+          -p:Version=1.0.0
           -o publish/win-x64
-
-      - name: Prepare Authenticode signing certificate (release tags only)
-        id: signing
-        if: startsWith(github.ref, 'refs/tags/v') && env.CERT_B64 != '' && env.CERT_PWD != ''
-        env:
-          CERT_B64: ${{ secrets.SIGNING_CERT_PFX_BASE64 }}
-          CERT_PWD: ${{ secrets.SIGNING_CERT_PASSWORD }}
-        shell: pwsh
-        run: |
-          $pfxPath = Join-Path $env:RUNNER_TEMP "codesign.pfx"
-          [IO.File]::WriteAllBytes($pfxPath, [Convert]::FromBase64String($env:CERT_B64))
-          "pfx_path=$pfxPath" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
-          "enabled=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
-
-      - name: Sign MouseMover.exe (if signing configured)
-        if: steps.signing.outputs.enabled == 'true'
-        env:
-          CERT_PWD: ${{ secrets.SIGNING_CERT_PASSWORD }}
-        shell: pwsh
-        run: |
-          $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Recurse -Filter signtool.exe | Sort-Object FullName -Descending | Select-Object -First 1
-          if (-not $signtool) { throw "signtool.exe not found." }
-          & $signtool.FullName sign /f "${{ steps.signing.outputs.pfx_path }}" /p "$env:CERT_PWD" /fd SHA256 /tr "http://timestamp.digicert.com" /td SHA256 "publish/win-x64/MouseMover.exe"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Build Inno Setup installer
         shell: pwsh
@@ -134,27 +118,8 @@ jobs:
             }
           }
           if (-not (Test-Path $iscc)) { throw "ISCC.exe not found after installation." }
-          & $iscc "/DAppVersion=${{ steps.version.outputs.app_version }}" "/DPublishDir=..\publish\win-x64" "installer\MouseMover.iss"
+          & $iscc "/DAppVersion=1.0.0" "/DPublishDir=..\publish\win-x64" "installer\MouseMover.iss"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-
-      - name: Sign MouseMover-Setup.exe (if signing configured)
-        if: steps.signing.outputs.enabled == 'true'
-        env:
-          CERT_PWD: ${{ secrets.SIGNING_CERT_PASSWORD }}
-        shell: pwsh
-        run: |
-          $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Recurse -Filter signtool.exe | Sort-Object FullName -Descending | Select-Object -First 1
-          if (-not $signtool) { throw "signtool.exe not found." }
-          & $signtool.FullName sign /f "${{ steps.signing.outputs.pfx_path }}" /p "$env:CERT_PWD" /fd SHA256 /tr "http://timestamp.digicert.com" /td SHA256 "installer/output/MouseMover-Setup.exe"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-
-      - name: Remove temporary signing certificate
-        if: always() && steps.signing.outputs.pfx_path != ''
-        shell: pwsh
-        run: |
-          if (Test-Path "${{ steps.signing.outputs.pfx_path }}") {
-            Remove-Item -Force "${{ steps.signing.outputs.pfx_path }}"
-          }
 
       - name: Generate SHA256SUMS.txt
         shell: pwsh
@@ -183,7 +148,7 @@ jobs:
           if (Test-Path $exePath) { throw "Executable still present after uninstall: $exePath" }
           Write-Host "Per-user install/uninstall smoke test passed."
 
-      - name: Upload release artifacts
+      - name: Upload Windows artifact
         uses: actions/upload-artifact@v4
         with:
           name: MouseMover-Windows-x64
@@ -191,29 +156,3 @@ jobs:
             installer/output/MouseMover-Setup.exe
             installer/output/SHA256SUMS.txt
           if-no-files-found: error
-
-  publish-release:
-    name: Publish GitHub Release (Windows)
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: build-test-package
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-
-    steps:
-      - name: Download release artifacts
-        uses: actions/download-artifact@v4
-        with:
-          name: MouseMover-Windows-x64
-          path: release-assets
-
-      - name: Create GitHub Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release create "${{ github.ref_name }}" \
-            --repo "${{ github.repository }}" \
-            release-assets/MouseMover-Setup.exe \
-            release-assets/SHA256SUMS.txt \
-            --generate-notes \
-            --verify-tag

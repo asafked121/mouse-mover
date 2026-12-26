@@ -71,3 +71,7 @@ Append-only chronological record of project milestones, phase transitions, decis
   - Updated `installer/build-macos-dmg.sh` to output `SHA256SUMS.txt` directly for the macOS release.
   - Updated both updaters (`UpdateReleaseParser` + `GitHubUpdateService` in Swift and C#) to query `/releases?per_page=20` and strictly filter to their own platform's release tags, ignoring drafts/prereleases and the other OS's tags.
   - Updated [011 — Native Swift / SwiftUI macOS Edition](decisions/011-macos-native-swiftui-app.md), [INDEX.md](INDEX.md), and [README.md](../README.md).
+- **Switched to industry-standard 3-workflow CI/Release pattern & unified `v1.2.0` release:**
+  - Replaced `ci-release.yml` / `ci-release-macos.yml` with `ci-windows.yml` (paths + concurrency), `ci-macos.yml` (paths + concurrency), and `release.yml` (tag `v*` only → parallel Windows & macOS builds → one unified `Latest` release with `.exe`, `.dmg`, and combined `SHA256SUMS.txt`).
+  - Re-aligned both updaters on `/releases/latest` unified `v*` tags after verifying GitHub's single-`Latest` badge caused `mac-v1.0.0` to take `Latest` from Windows `v1.1.1`.
+  - Removed temporary `mac-v1.0.0` release/tag and updated [011](decisions/011-macos-native-swiftui-app.md), [INDEX.md](INDEX.md), and [README.md](../README.md).

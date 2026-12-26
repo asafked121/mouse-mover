@@ -1,0 +1,280 @@
+name: Release (Windows & macOS)
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    name: Build & Package (Windows)
+    runs-on: windows-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Restore dependencies (locked mode)
+        run: dotnet restore MouseMover.sln --locked-mode
+
+      - name: Build solution (warnings as errors)
+        run: dotnet build MouseMover.sln --no-restore -c Release -p:TreatWarningsAsErrors=true
+
+      - name: Run deterministic unit tests
+        run: dotnet test tests/MouseMover.Core.Tests/MouseMover.Core.Tests.csproj --no-build -c Release --verbosity normal
+
+      - name: Audit NuGet packages for known vulnerabilities
+        shell: pwsh
+        run: |
+          $output = dotnet list MouseMover.sln package --vulnerable --include-transitive 2>&1 | Out-String
+          Write-Host $output
+          if ($output -match "^\s*>" -or $output -match "(?m)^\s+>\s") {
+            Write-Error "Vulnerable NuGet package detected!"
+            exit 1
+          }
+
+      - name: Static security invariant check
+        shell: pwsh
+        run: |
+          $allowed = @("SendInput", "GetLastInputInfo", "SetThreadExecutionState")
+          $files = Get-ChildItem -Path src -Recurse -Filter *.cs | Where-Object { $_.FullName -notmatch "\\(bin|obj)\\" }
+          foreach ($file in $files) {
+            $lines = Get-Content $file.FullName
+            for ($i = 0; $i -lt $lines.Length; $i++) {
+              if ($lines[$i] -match "\[(DllImport|LibraryImport)\(") {
+                $block = ($lines[$i..([Math]::Min($i + 5, $lines.Length - 1))] -join "`n")
+                if ($block -notmatch "DefaultDllImportSearchPaths\(DllImportSearchPath\.System32\)") {
+                  Write-Error "Missing System32 DLL search path in $($file.FullName):$($i + 1)"
+                  exit 1
+                }
+                if ($block -match "extern\s+\w+\s+(\w+)\s*\(") {
+                  $fn = $Matches[1]
+                  if ($allowed -notcontains $fn) {
+                    Write-Error "Unpermitted P/Invoke '$fn' in $($file.FullName):$($i + 1)"
+                    exit 1
+                  }
+                }
+              }
+            }
+          }
+          $manifest = Get-Content "src/MouseMover.App/app.manifest" -Raw
+          if ($manifest -notmatch 'level="asInvoker"') {
+            Write-Error "app.manifest must declare level='asInvoker'."
+            exit 1
+          }
+          Write-Host "Security invariant check passed."
+
+      - name: Determine version
+        id: version
+        shell: pwsh
+        run: |
+          $ver = "1.0.0"
+          if ($env:GITHUB_REF -match "^refs/tags/v(.+)$") {
+            $ver = $Matches[1]
+          }
+          "app_version=$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+      - name: Publish self-contained win-x64 executable
+        run: >-
+          dotnet publish src/MouseMover.App/MouseMover.App.csproj
+          --no-restore
+          -c Release
+          -r win-x64
+          --self-contained true
+          -p:Version=${{ steps.version.outputs.app_version }}
+          -o publish/win-x64
+
+      - name: Prepare Authenticode signing certificate (if configured)
+        id: signing
+        if: env.CERT_B64 != '' && env.CERT_PWD != ''
+        env:
+          CERT_B64: ${{ secrets.SIGNING_CERT_PFX_BASE64 }}
+          CERT_PWD: ${{ secrets.SIGNING_CERT_PASSWORD }}
+        shell: pwsh
+        run: |
+          $pfxPath = Join-Path $env:RUNNER_TEMP "codesign.pfx"
+          [IO.File]::WriteAllBytes($pfxPath, [Convert]::FromBase64String($env:CERT_B64))
+          "pfx_path=$pfxPath" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "enabled=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+      - name: Sign MouseMover.exe (if signing configured)
+        if: steps.signing.outputs.enabled == 'true'
+        env:
+          CERT_PWD: ${{ secrets.SIGNING_CERT_PASSWORD }}
+        shell: pwsh
+        run: |
+          $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Recurse -Filter signtool.exe | Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $signtool) { throw "signtool.exe not found." }
+          & $signtool.FullName sign /f "${{ steps.signing.outputs.pfx_path }}" /p "$env:CERT_PWD" /fd SHA256 /tr "http://timestamp.digicert.com" /td SHA256 "publish/win-x64/MouseMover.exe"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Build Inno Setup installer
+        shell: pwsh
+        run: |
+          $iscc = Get-Command iscc.exe -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source
+          if (-not $iscc) {
+            $candidate = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+            if (Test-Path $candidate) {
+              $iscc = $candidate
+            } else {
+              choco install innosetup -y --no-progress
+              $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+            }
+          }
+          if (-not (Test-Path $iscc)) { throw "ISCC.exe not found after installation." }
+          & $iscc "/DAppVersion=${{ steps.version.outputs.app_version }}" "/DPublishDir=..\publish\win-x64" "installer\MouseMover.iss"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Sign MouseMover-Setup.exe (if signing configured)
+        if: steps.signing.outputs.enabled == 'true'
+        env:
+          CERT_PWD: ${{ secrets.SIGNING_CERT_PASSWORD }}
+        shell: pwsh
+        run: |
+          $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Recurse -Filter signtool.exe | Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $signtool) { throw "signtool.exe not found." }
+          & $signtool.FullName sign /f "${{ steps.signing.outputs.pfx_path }}" /p "$env:CERT_PWD" /fd SHA256 /tr "http://timestamp.digicert.com" /td SHA256 "installer/output/MouseMover-Setup.exe"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Remove temporary signing certificate
+        if: always() && steps.signing.outputs.pfx_path != ''
+        shell: pwsh
+        run: |
+          if (Test-Path "${{ steps.signing.outputs.pfx_path }}") {
+            Remove-Item -Force "${{ steps.signing.outputs.pfx_path }}"
+          }
+
+      - name: Generate SHA256SUMS-windows.txt
+        shell: pwsh
+        run: |
+          $setupHash = (Get-FileHash -Algorithm SHA256 "installer/output/MouseMover-Setup.exe").Hash.ToLowerInvariant()
+          $exeHash = (Get-FileHash -Algorithm SHA256 "publish/win-x64/MouseMover.exe").Hash.ToLowerInvariant()
+          @(
+            "$setupHash  MouseMover-Setup.exe",
+            "$exeHash  MouseMover.exe"
+          ) | Set-Content -Path "installer/output/SHA256SUMS-windows.txt" -Encoding ascii
+          Get-Content "installer/output/SHA256SUMS-windows.txt"
+
+      - name: Smoke-test silent per-user install and uninstall
+        shell: pwsh
+        run: |
+          $installDir = Join-Path $env:LOCALAPPDATA "Programs\MouseMover"
+          $exePath = Join-Path $installDir "MouseMover.exe"
+          $uninstaller = Join-Path $installDir "unins000.exe"
+
+          Start-Process -FilePath "installer/output/MouseMover-Setup.exe" -ArgumentList "/VERYSILENT", "/NORESTART" -Wait
+          if (-not (Test-Path $exePath)) { throw "Installed executable not found at $exePath" }
+          if (-not (Test-Path $uninstaller)) { throw "Uninstaller not found at $uninstaller" }
+
+          Start-Process -FilePath $uninstaller -ArgumentList "/VERYSILENT", "/NORESTART" -Wait
+          Start-Sleep -Seconds 2
+          if (Test-Path $exePath) { throw "Executable still present after uninstall: $exePath" }
+          Write-Host "Per-user install/uninstall smoke test passed."
+
+      - name: Upload Windows release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: MouseMover-Windows-x64
+          path: |
+            installer/output/MouseMover-Setup.exe
+            installer/output/SHA256SUMS-windows.txt
+          if-no-files-found: error
+
+  build-macos:
+    name: Build & Package (macOS)
+    runs-on: macos-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Run deterministic Swift core unit tests
+        run: swift test --package-path src/MouseMover.MacOS
+
+      - name: Static security invariant check (macOS)
+        run: |
+          if grep -rnE "Process\(|CGEvent\.tapCreate|CGEventTapCreate|NSPasteboard|CGWindowListCreateImage|AuthorizationCreate" src/MouseMover.MacOS/Sources; then
+            echo "Error: Forbidden macOS API usage detected." >&2
+            exit 1
+          fi
+          echo "macOS security invariant check passed."
+
+      - name: Determine version
+        id: version
+        run: |
+          ver="1.0.0"
+          if [[ "$GITHUB_REF" =~ ^refs/tags/v(.+)$ ]]; then
+            ver="${BASH_REMATCH[1]}"
+          fi
+          echo "app_version=$ver" >> "$GITHUB_OUTPUT"
+
+      - name: Build universal .app bundle and DMG
+        run: |
+          chmod +x installer/build-macos-dmg.sh
+          installer/build-macos-dmg.sh --version "${{ steps.version.outputs.app_version }}" --universal
+          mv installer/output/SHA256SUMS.txt installer/output/SHA256SUMS-macos.txt
+
+      - name: Smoke-test DMG mount and app bundle
+        run: |
+          MOUNT_DIR="$(mktemp -d)"
+          hdiutil attach installer/output/MouseMover-macOS.dmg -mountpoint "$MOUNT_DIR" -nobrowse -readonly
+          trap 'hdiutil detach "$MOUNT_DIR" -quiet || true; rmdir "$MOUNT_DIR" || true' EXIT
+          test -x "$MOUNT_DIR/MouseMover.app/Contents/MacOS/MouseMover"
+          test -f "$MOUNT_DIR/MouseMover.app/Contents/Info.plist"
+          test -L "$MOUNT_DIR/Applications"
+          echo "macOS DMG smoke test passed."
+
+      - name: Upload macOS release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: MouseMover-macOS
+          path: |
+            installer/output/MouseMover-macOS.dmg
+            installer/output/SHA256SUMS-macos.txt
+          if-no-files-found: error
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: [build-windows, build-macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download Windows release artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: MouseMover-Windows-x64
+          path: release-assets
+
+      - name: Download macOS release artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: MouseMover-macOS
+          path: release-assets
+
+      - name: Combine SHA256SUMS.txt
+        run: |
+          cat release-assets/SHA256SUMS-windows.txt release-assets/SHA256SUMS-macos.txt > release-assets/SHA256SUMS.txt
+          rm -f release-assets/SHA256SUMS-windows.txt release-assets/SHA256SUMS-macos.txt
+          cat release-assets/SHA256SUMS.txt
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ github.ref_name }}" \
+            --repo "${{ github.repository }}" \
+            release-assets/MouseMover-Setup.exe \
+            release-assets/MouseMover-macOS.dmg \
+            release-assets/SHA256SUMS.txt \
+            --generate-notes \
+            --verify-tag

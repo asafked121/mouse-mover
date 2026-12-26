@@ -8,7 +8,7 @@ A super-friendly desktop utility for **Windows 10/11** and **macOS 13+** that ge
 
 ### For macOS 13+ Users (Apple Silicon & Intel)
 
-1. **Download:** Grab `MouseMover-macOS.dmg` from the [GitHub Releases](https://github.com/asafked121/mouse-mover/releases) page under the **`mac-v*`** release stream (or from the latest passing [GitHub Actions run](https://github.com/asafked121/mouse-mover/actions) artifact `MouseMover-macOS`).
+1. **Download:** Grab `MouseMover-macOS.dmg` from the [GitHub Releases](https://github.com/asafked121/mouse-mover/releases) page (both Windows and macOS installers live side-by-side on the latest `v*` release, or grab the `MouseMover-macOS` artifact from [GitHub Actions](https://github.com/asafked121/mouse-mover/actions)).
 2. **Install:** Open `MouseMover-macOS.dmg` and drag **Mouse Mover** into **Applications**.
 3. **One-time permission:** On first launch, macOS asks you to allow Mouse Mover in **System Settings → Privacy & Security → Accessibility** so it can perform tiny cursor nudges. A friendly banner in the app opens that setting in one click.
 4. **Keep it handy:**
@@ -59,7 +59,7 @@ swift build --package-path src/MouseMover.MacOS -c release
 
 > **Windows Phase 6 Complete + Native macOS Edition Implemented**
 > - **Windows:** All 4 `.NET 8` solution projects (`Core`, `Core.Tests`, `Platform.Windows`, `App`) and the per-user Inno Setup installer ([installer/MouseMover.iss](installer/MouseMover.iss)) pass CI on `windows-latest` (**0 warnings**, **30 / 30** tests, locked `win-x64` restore, **0** vulnerable packages).
-> - **macOS:** Zero-dependency native Swift / SwiftUI app ([src/MouseMover.MacOS/](src/MouseMover.MacOS/Package.swift)) mirroring the 5-state FSM, jittered presets, 5-step spotlight tutorial, Accessibility guidance, and scoped GitHub Releases updater (**23 / 23** Swift unit tests passing, ~1.1 MB release binary), plus [installer/build-macos-dmg.sh](installer/build-macos-dmg.sh) and `macos-latest` CI job in [.github/workflows/ci-release.yml](.github/workflows/ci-release.yml).
+> - **macOS:** Zero-dependency native Swift / SwiftUI app ([src/MouseMover.MacOS/](src/MouseMover.MacOS/Package.swift)) mirroring the 5-state FSM, jittered presets, 5-step spotlight tutorial, Accessibility guidance, and scoped GitHub Releases updater (**24 / 24** Swift unit tests passing, ~1.1 MB release binary), plus [installer/build-macos-dmg.sh](installer/build-macos-dmg.sh) and the 3-workflow CI/Release setup ([ci-windows.yml](.github/workflows/ci-windows.yml), [ci-macos.yml](.github/workflows/ci-macos.yml), [release.yml](.github/workflows/release.yml)).
 
 - **Active Phase:** Phase 6 Complete (Windows & macOS) — Ready for **Phase 7** (Real-World Windows/macOS/Teams Validation)
 - **Code Gate:** Open (**Gate B** approved)
@@ -79,8 +79,9 @@ swift build --package-path src/MouseMover.MacOS -c release
 | [installer/MouseMover.iss](installer/MouseMover.iss) | Per-user Inno Setup installer script (`PrivilegesRequired=lowest`, zero UAC/admin prompt, clean uninstall) |
 | [installer/build-macos-dmg.sh](installer/build-macos-dmg.sh) | macOS `.app` bundle & `.dmg` packager (headless icon generation, `codesign`, `/Applications` symlink, `SHA256SUMS.txt`) |
 | [src/MouseMover.MacOS/Package.swift](src/MouseMover.MacOS/Package.swift) | Zero-dependency native Swift / SwiftUI macOS package (`MouseMoverMacCore`, `MouseMoverMac`, `MouseMoverMacCoreTests`) |
-| [.github/workflows/ci-release.yml](.github/workflows/ci-release.yml) | Automated `windows-latest` CI/CD & independent Windows release stream (`v*` tags → `MouseMover-Setup.exe` + `SHA256SUMS.txt`) |
-| [.github/workflows/ci-release-macos.yml](.github/workflows/ci-release-macos.yml) | Automated `macos-latest` CI/CD & independent macOS release stream (`mac-v*` tags → `MouseMover-macOS.dmg` + `SHA256SUMS.txt`) |
+| [.github/workflows/ci-windows.yml](.github/workflows/ci-windows.yml) | Branch/PR CI for Windows (`paths:` filtered + `concurrency:` cancel-in-progress) |
+| [.github/workflows/ci-macos.yml](.github/workflows/ci-macos.yml) | Branch/PR CI for macOS (`paths:` filtered + `concurrency:` cancel-in-progress) |
+| [.github/workflows/release.yml](.github/workflows/release.yml) | Unified `v*` tag release: builds Windows + macOS in parallel and publishes one `Latest` release with `.exe`, `.dmg`, and combined `SHA256SUMS.txt` |
 | [memory/INDEX.md](memory/INDEX.md) | Central Map of Content (MoC) for the ever-expanding, interconnected agent memory graph |
 | [memory/timeline.md](memory/timeline.md) | Chronological log of milestones, phase transitions, and agent handoffs |
 

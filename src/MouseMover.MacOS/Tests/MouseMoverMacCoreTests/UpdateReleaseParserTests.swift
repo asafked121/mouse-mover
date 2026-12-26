@@ -9,16 +9,9 @@ final class UpdateReleaseParserTests: XCTestCase {
         XCTAssertNil(UpdateReleaseParser.parseTagVersion("invalid"))
     }
 
-    func testParseMacTagVersionAcceptsOnlyMacPrefix() {
-        XCTAssertEqual(UpdateReleaseParser.parseMacTagVersion("mac-v1.0.0"), SemanticVersion(major: 1, minor: 0, patch: 0))
-        XCTAssertEqual(UpdateReleaseParser.parseMacTagVersion("MAC-V1.2.3"), SemanticVersion(major: 1, minor: 2, patch: 3))
-        XCTAssertNil(UpdateReleaseParser.parseMacTagVersion("v1.2.0"))
-        XCTAssertNil(UpdateReleaseParser.parseMacTagVersion("mac-v1.2.0-beta.1"))
-    }
-
     func testAllowedUpdateURLStrictHostAndScheme() {
-        XCTAssertTrue(UpdateReleaseParser.isAllowedUpdateURL(URL(string: "https://api.github.com/repos/asafked121/mouse-mover/releases?per_page=20")))
-        XCTAssertTrue(UpdateReleaseParser.isAllowedUpdateURL(URL(string: "https://github.com/asafked121/mouse-mover/releases/download/mac-v1.1.0/MouseMover-macOS.dmg")))
+        XCTAssertTrue(UpdateReleaseParser.isAllowedUpdateURL(URL(string: "https://api.github.com/repos/asafked121/mouse-mover/releases/latest")))
+        XCTAssertTrue(UpdateReleaseParser.isAllowedUpdateURL(URL(string: "https://github.com/asafked121/mouse-mover/releases/download/v1.2.0/MouseMover-macOS.dmg")))
         XCTAssertTrue(UpdateReleaseParser.isAllowedUpdateURL(URL(string: "https://objects.githubusercontent.com/some/path")))
         XCTAssertTrue(UpdateReleaseParser.isAllowedUpdateURL(URL(string: "https://release-assets.githubusercontent.com/some/path")))
 
@@ -26,49 +19,54 @@ final class UpdateReleaseParserTests: XCTestCase {
         XCTAssertFalse(UpdateReleaseParser.isAllowedUpdateURL(URL(string: "https://evil.example.com/MouseMover-macOS.dmg")))
     }
 
-    func testParseGitHubReleaseJSONArrayIgnoresWindowsAndDrafts() {
+    func testParseGitHubReleaseJSONFindsMacOSDmgAndChecksums() {
+        let json = """
+        {
+          "tag_name": "v1.2.0",
+          "html_url": "https://github.com/asafked121/mouse-mover/releases/tag/v1.2.0",
+          "assets": [
+            {
+              "name": "MouseMover-Setup.exe",
+              "browser_download_url": "https://github.com/asafked121/mouse-mover/releases/download/v1.2.0/MouseMover-Setup.exe"
+            },
+            {
+              "name": "MouseMover-macOS.dmg",
+              "browser_download_url": "https://github.com/asafked121/mouse-mover/releases/download/v1.2.0/MouseMover-macOS.dmg"
+            },
+            {
+              "name": "SHA256SUMS.txt",
+              "browser_download_url": "https://github.com/asafked121/mouse-mover/releases/download/v1.2.0/SHA256SUMS.txt"
+            }
+          ]
+        }
+        """
+
+        let result = UpdateReleaseParser.parseGitHubReleaseJSON(json, currentVersion: SemanticVersion(major: 1, minor: 0, patch: 0))
+        XCTAssertEqual(result.status, .updateAvailable)
+        XCTAssertEqual(result.availableRelease?.tagName, "v1.2.0")
+        XCTAssertEqual(result.availableRelease?.version, SemanticVersion(major: 1, minor: 2, patch: 0))
+        XCTAssertEqual(result.availableRelease?.installerURL.lastPathComponent, "MouseMover-macOS.dmg")
+        XCTAssertEqual(result.availableRelease?.checksumsURL.lastPathComponent, "SHA256SUMS.txt")
+    }
+
+    func testParseGitHubReleaseJSONArrayIgnoresDraftsAndPrereleases() {
         let json = """
         [
+          { "tag_name": "v2.0.0", "draft": true, "prerelease": false, "assets": [] },
+          { "tag_name": "v1.3.0", "draft": false, "prerelease": true, "assets": [] },
           {
-            "tag_name": "v1.9.0",
+            "tag_name": "v1.2.0",
             "draft": false,
             "prerelease": false,
-            "assets": [
-              {
-                "name": "MouseMover-Setup.exe",
-                "browser_download_url": "https://github.com/asafked121/mouse-mover/releases/download/v1.9.0/MouseMover-Setup.exe"
-              },
-              {
-                "name": "SHA256SUMS.txt",
-                "browser_download_url": "https://github.com/asafked121/mouse-mover/releases/download/v1.9.0/SHA256SUMS.txt"
-              }
-            ]
-          },
-          {
-            "tag_name": "mac-v2.0.0",
-            "draft": true,
-            "prerelease": false,
-            "assets": []
-          },
-          {
-            "tag_name": "mac-v1.1.0",
-            "draft": false,
-            "prerelease": false,
-            "assets": []
-          },
-          {
-            "tag_name": "mac-v1.2.0",
-            "draft": false,
-            "prerelease": false,
-            "html_url": "https://github.com/asafked121/mouse-mover/releases/tag/mac-v1.2.0",
+            "html_url": "https://github.com/asafked121/mouse-mover/releases/tag/v1.2.0",
             "assets": [
               {
                 "name": "MouseMover-macOS.dmg",
-                "browser_download_url": "https://github.com/asafked121/mouse-mover/releases/download/mac-v1.2.0/MouseMover-macOS.dmg"
+                "browser_download_url": "https://github.com/asafked121/mouse-mover/releases/download/v1.2.0/MouseMover-macOS.dmg"
               },
               {
                 "name": "SHA256SUMS.txt",
-                "browser_download_url": "https://github.com/asafked121/mouse-mover/releases/download/mac-v1.2.0/SHA256SUMS.txt"
+                "browser_download_url": "https://github.com/asafked121/mouse-mover/releases/download/v1.2.0/SHA256SUMS.txt"
               }
             ]
           }
@@ -77,50 +75,12 @@ final class UpdateReleaseParserTests: XCTestCase {
 
         let result = UpdateReleaseParser.parseGitHubReleaseJSON(json, currentVersion: SemanticVersion(major: 1, minor: 0, patch: 0))
         XCTAssertEqual(result.status, .updateAvailable)
-        XCTAssertEqual(result.availableRelease?.tagName, "mac-v1.2.0")
-        XCTAssertEqual(result.availableRelease?.version, SemanticVersion(major: 1, minor: 2, patch: 0))
-        XCTAssertEqual(result.availableRelease?.installerURL.lastPathComponent, "MouseMover-macOS.dmg")
-        XCTAssertEqual(result.availableRelease?.checksumsURL.lastPathComponent, "SHA256SUMS.txt")
-    }
-
-    func testParseGitHubReleaseJSONFindsMacOSDmgAndChecksums() {
-        let json = """
-        {
-          "tag_name": "mac-v1.2.0",
-          "html_url": "https://github.com/asafked121/mouse-mover/releases/tag/mac-v1.2.0",
-          "assets": [
-            {
-              "name": "MouseMover-macOS.dmg",
-              "browser_download_url": "https://github.com/asafked121/mouse-mover/releases/download/mac-v1.2.0/MouseMover-macOS.dmg"
-            },
-            {
-              "name": "SHA256SUMS.txt",
-              "browser_download_url": "https://github.com/asafked121/mouse-mover/releases/download/mac-v1.2.0/SHA256SUMS.txt"
-            }
-          ]
-        }
-        """
-
-        let result = UpdateReleaseParser.parseGitHubReleaseJSON(json, currentVersion: SemanticVersion(major: 1, minor: 0, patch: 0))
-        XCTAssertEqual(result.status, .updateAvailable)
-        XCTAssertEqual(result.availableRelease?.version, SemanticVersion(major: 1, minor: 2, patch: 0))
-        XCTAssertEqual(result.availableRelease?.installerURL.lastPathComponent, "MouseMover-macOS.dmg")
-        XCTAssertEqual(result.availableRelease?.checksumsURL.lastPathComponent, "SHA256SUMS.txt")
+        XCTAssertEqual(result.availableRelease?.tagName, "v1.2.0")
     }
 
     func testParseGitHubReleaseJSONReturnsUpToDateWhenSameOrOlder() {
         let json = """
-        { "tag_name": "mac-v1.0.0", "assets": [] }
-        """
-        let result = UpdateReleaseParser.parseGitHubReleaseJSON(json, currentVersion: SemanticVersion(major: 1, minor: 0, patch: 0))
-        XCTAssertEqual(result.status, .upToDate)
-    }
-
-    func testParseGitHubReleaseJSONArrayWithNoMacReleasesReturnsUpToDate() {
-        let json = """
-        [
-          { "tag_name": "v1.5.0", "draft": false, "prerelease": false, "assets": [] }
-        ]
+        { "tag_name": "v1.0.0", "assets": [] }
         """
         let result = UpdateReleaseParser.parseGitHubReleaseJSON(json, currentVersion: SemanticVersion(major: 1, minor: 0, patch: 0))
         XCTAssertEqual(result.status, .upToDate)
@@ -129,6 +89,7 @@ final class UpdateReleaseParserTests: XCTestCase {
     func testExtractExpectedSHA256() {
         let hash = String(repeating: "a", count: 64)
         let checksums = """
+        \(String(repeating: "b", count: 64))  MouseMover-Setup.exe
         \(hash)  MouseMover-macOS.dmg
         """
         XCTAssertEqual(UpdateReleaseParser.extractExpectedSHA256(from: checksums, targetFileName: "MouseMover-macOS.dmg"), hash)

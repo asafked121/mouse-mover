@@ -6,7 +6,7 @@ import MouseMoverMacCore
 /// Strictly scoped GitHub Releases update checker and SHA-256-verified downloader
 /// (Decision 010 / Decision 011). Zero telemetry, analytics, or crash uploads.
 final class GitHubUpdateService: NSObject, UpdateServiceProtocol {
-    static let latestReleaseAPIURL = URL(string: "https://api.github.com/repos/asafked121/mouse-mover/releases?per_page=20")!
+    static let latestReleaseAPIURL = URL(string: "https://api.github.com/repos/asafked121/mouse-mover/releases/latest")!
 
     private static let maxChecksumsBytes = 64 * 1024
     private static let maxInstallerBytes = 150 * 1024 * 1024

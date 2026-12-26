@@ -2,7 +2,7 @@
 
 - **Status:** Active
 - **Date:** 2026-12-25
-- **Scope:** macOS desktop companion (`src/MouseMover.MacOS/`), DMG packaging (`installer/build-macos-dmg.sh`), and separate Windows (`v*`) / macOS (`mac-v*`) CI/CD release streams (`.github/workflows/ci-release.yml` & `.github/workflows/ci-release-macos.yml`)
+- **Scope:** macOS desktop companion (`src/MouseMover.MacOS/`), DMG packaging (`installer/build-macos-dmg.sh`), and 3-workflow CI/Release pipeline (`ci-windows.yml`, `ci-macos.yml`, `release.yml`)
 
 ## Context
 
@@ -20,19 +20,20 @@ The user selected **Native Swift / SwiftUI**.
      - Identical jittered presets (`Every 1 / 3 / 4 min`), balanced alternating `±1 px` round-trip micro-motion, and `~5 px` tutorial preview nudge.
      - Strict `Codable` `UserSettings` validation, clamping, and atomic sibling-file persistence.
      - 5-step macOS-tailored interactive spotlight tutorial (`MenuBarAndWindowIllustration` & `KeepInDockIllustration`).
-     - Scoped `UpdateReleaseParser` enforcing HTTPS and the 4 GitHub Releases hosts, filtering `/releases?per_page=20` strictly to non-draft, non-prerelease `mac-v*` tags (`MouseMover-macOS.dmg` + `SHA256SUMS.txt`).
+     - Scoped `UpdateReleaseParser` enforcing HTTPS and the 4 GitHub Releases hosts against `/releases/latest` (and optional release arrays), matching `MouseMover-macOS.dmg` + `SHA256SUMS.txt` on unified `v*` tags.
    - `MouseMoverMac` (executable targeting macOS 13+):
      - Thin platform adapters using only documented macOS frameworks: `CoreGraphics` (`CGEvent` `.mouseMoved`, `CGEventSource.secondsSinceLastEventType`), `IOKit` (`IOPMAssertionCreateWithName` display sleep prevention), `DistributedNotificationCenter` (`com.apple.screenIsLocked` / `Unlocked`), `ServiceManagement` (`SMAppService.mainApp` opt-in Login Item), `CryptoKit` (SHA-256 verification), and `ApplicationServices` (`AXIsProcessTrusted` / `AXIsProcessTrustedWithOptions` for one-time Accessibility guidance).
      - SwiftUI main window (light/dark adaptive, VoiceOver accessibility labels, Accessibility permission banner, first-launch banner, update banner, and 5-step interactive spotlight overlay) paired with an `NSStatusBar` Menu Bar icon (`AppDelegate`).
      - Privacy-safe rolling log file under `~/Library/Logs/MouseMover/` (512 KB cap); settings and verified updates under `~/Library/Application Support/MouseMover/`.
-   - `MouseMoverMacCoreTests` (26 deterministic XCTest unit tests with fakes, passing 26/26 with 0 warnings).
+   - `MouseMoverMacCoreTests` (24 deterministic XCTest unit tests with fakes, passing 24/24 with 0 warnings).
 2. **Packaging (`installer/build-macos-dmg.sh`):**
    - Zero external binary assets: generates `AppIcon.icns` programmatically via headless-safe `CoreGraphics` + `ImageIO` + `iconutil`.
    - Strips extended attributes (`xattr -cr`) before `codesign`, supports ad-hoc signing locally and Developer ID identity via `MACOS_CODESIGN_IDENTITY`, produces `MouseMover-macOS.dmg` with an `/Applications` symlink and `SHA256SUMS.txt`.
    - Supports `--universal` (`arm64` + `x86_64`) on `macos-latest` CI.
-3. **Separate Release Streams & CI/CD (`.github/workflows/ci-release.yml` & `.github/workflows/ci-release-macos.yml`):**
-   - **Windows stream (`v*`):** `.github/workflows/ci-release.yml` runs on `windows-latest`, publishes `MouseMover-Setup.exe` + `SHA256SUMS.txt`. The Windows updater queries `/releases?per_page=20` and skips `mac-*`, drafts, and prereleases.
-   - **macOS stream (`mac-v*`):** `.github/workflows/ci-release-macos.yml` runs on `macos-latest`, executes `swift test`, static security grep (blocking `Process(`, `CGEvent.tapCreate`, `CGEventTapCreate`, `NSPasteboard`, `CGWindowListCreateImage`, `AuthorizationCreate`), builds the universal DMG, smoke-tests mounting, and publishes `MouseMover-macOS.dmg` + `SHA256SUMS.txt` with `--latest=false` so existing Windows `/releases/latest` clients are never disrupted.
+3. **Industry-Standard 3-Workflow CI/Release Pattern:**
+   - **`.github/workflows/ci-windows.yml`:** `push`/`pull_request` on `main` filtered by Windows `paths:`, with `concurrency: cancel-in-progress: true`.
+   - **`.github/workflows/ci-macos.yml`:** `push`/`pull_request` on `main` filtered by macOS `paths:`, with `concurrency: cancel-in-progress: true`.
+   - **`.github/workflows/release.yml`:** Triggered exclusively by `v*` tags — builds Windows & macOS in parallel, runs static security checks & smoke tests, merges `SHA256SUMS-windows.txt` + `SHA256SUMS-macos.txt` into `SHA256SUMS.txt`, and publishes **one** unified `Latest` GitHub Release with `MouseMover-Setup.exe`, `MouseMover-macOS.dmg`, and `SHA256SUMS.txt`.
 
 ## Security & Privacy Parity
 
