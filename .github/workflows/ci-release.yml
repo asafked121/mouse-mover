@@ -192,20 +192,85 @@ jobs:
             installer/output/SHA256SUMS.txt
           if-no-files-found: error
 
+  build-test-package-macos:
+    name: Build, Test, Audit & Package (macOS)
+    runs-on: macos-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Run deterministic Swift core unit tests
+        run: swift test --package-path src/MouseMover.MacOS
+
+      - name: Static security invariant check (macOS)
+        run: |
+          if grep -rnE "Process\(|CGEvent\.tapCreate|CGEventTapCreate|NSPasteboard|CGWindowListCreateImage|AuthorizationCreate" src/MouseMover.MacOS/Sources; then
+            echo "Error: Forbidden macOS API usage detected." >&2
+            exit 1
+          fi
+          echo "macOS security invariant check passed."
+
+      - name: Determine version
+        id: version
+        run: |
+          ver="1.0.0"
+          if [[ "$GITHUB_REF" =~ ^refs/tags/v(.+)$ ]]; then
+            ver="${BASH_REMATCH[1]}"
+          fi
+          echo "app_version=$ver" >> "$GITHUB_OUTPUT"
+
+      - name: Build universal .app bundle and DMG
+        run: |
+          chmod +x installer/build-macos-dmg.sh
+          installer/build-macos-dmg.sh --version "${{ steps.version.outputs.app_version }}" --universal
+
+      - name: Smoke-test DMG mount and app bundle
+        run: |
+          MOUNT_DIR="$(mktemp -d)"
+          hdiutil attach installer/output/MouseMover-macOS.dmg -mountpoint "$MOUNT_DIR" -nobrowse -readonly
+          trap 'hdiutil detach "$MOUNT_DIR" -quiet || true; rmdir "$MOUNT_DIR" || true' EXIT
+          test -x "$MOUNT_DIR/MouseMover.app/Contents/MacOS/MouseMover"
+          test -f "$MOUNT_DIR/MouseMover.app/Contents/Info.plist"
+          test -L "$MOUNT_DIR/Applications"
+          echo "macOS DMG smoke test passed."
+
+      - name: Upload macOS release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: MouseMover-macOS
+          path: |
+            installer/output/MouseMover-macOS.dmg
+            installer/output/SHA256SUMS-macOS.txt
+          if-no-files-found: error
+
   publish-release:
     name: Publish GitHub Release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: build-test-package
+    needs: [build-test-package, build-test-package-macos]
     runs-on: ubuntu-latest
     permissions:
       contents: write
 
     steps:
-      - name: Download release artifacts
+      - name: Download Windows release artifacts
         uses: actions/download-artifact@v4
         with:
           name: MouseMover-Windows-x64
           path: release-assets
+
+      - name: Download macOS release artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: MouseMover-macOS
+          path: release-assets
+
+      - name: Combine SHA256SUMS.txt
+        run: |
+          cat release-assets/SHA256SUMS.txt release-assets/SHA256SUMS-macOS.txt > release-assets/SHA256SUMS-combined.txt
+          mv release-assets/SHA256SUMS-combined.txt release-assets/SHA256SUMS.txt
+          rm -f release-assets/SHA256SUMS-macOS.txt
+          cat release-assets/SHA256SUMS.txt
 
       - name: Create GitHub Release
         env:
@@ -214,6 +279,7 @@ jobs:
           gh release create "${{ github.ref_name }}" \
             --repo "${{ github.repository }}" \
             release-assets/MouseMover-Setup.exe \
+            release-assets/MouseMover-macOS.dmg \
             release-assets/SHA256SUMS.txt \
             --generate-notes \
             --verify-tag

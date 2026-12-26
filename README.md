@@ -1,10 +1,21 @@
-# Windows Mouse Mover
+# Mouse Mover (Windows & macOS)
 
-A super-friendly Windows 10/11 desktop utility that gently moves your mouse cursor and keeps your computer awake (and Microsoft Teams showing **Available**)—designed so anyone can install it from a single file, find it right in their taskbar, and learn how it works through a live, replayable interactive tutorial.
+A super-friendly desktop utility for **Windows 10/11** and **macOS 13+** that gently moves your mouse cursor and keeps your computer awake (and Microsoft Teams showing **Available**)—designed so anyone can install it from a single file, find it right in their taskbar or menu bar, and learn how it works through a live, replayable interactive tutorial.
 
 ---
 
 ## Quickstart
+
+### For macOS 13+ Users (Apple Silicon & Intel)
+
+1. **Download:** Grab `MouseMover-macOS.dmg` from the [GitHub Releases](https://github.com/asafked121/mouse-mover/releases) page (or from the latest passing [GitHub Actions run](https://github.com/asafked121/mouse-mover/actions) artifact `MouseMover-macOS`).
+2. **Install:** Open `MouseMover-macOS.dmg` and drag **Mouse Mover** into **Applications**.
+3. **One-time permission:** On first launch, macOS asks you to allow Mouse Mover in **System Settings → Privacy & Security → Accessibility** so it can perform tiny cursor nudges. A friendly banner in the app opens that setting in one click.
+4. **Keep it handy:**
+   - **Close (`×`):** Hides Mouse Mover into the top-right **Menu Bar** near the clock so it keeps running. Choose **Quit** from the menu bar icon to close completely.
+   - **Minimize (`−`):** Keeps Mouse Mover in your **Dock**.
+   - **Keep in Dock:** Right-click the Dock icon → **Options → Keep in Dock**.
+5. **Updates made easy:** Checks GitHub Releases quietly when it opens (and via **Check for updates** in the app or menu bar), verifies `SHA256SUMS.txt` before opening the downloaded `.dmg`.
 
 ### For Windows 10 / 11 Users (No Technical Setup Needed)
 
@@ -24,6 +35,8 @@ A super-friendly Windows 10/11 desktop utility that gently moves your mouse curs
 
 ### For Developers
 
+**Windows / .NET Core** (works on macOS, Linux, and Windows with `.NET 8 SDK`, or `.NET 9 SDK` via `RollForward=Major` on the test project):
+
 ```bash
 git clone git@github.com:asafked121/mouse-mover.git
 cd mouse-mover
@@ -32,19 +45,26 @@ dotnet build MouseMover.sln --no-restore -c Release
 dotnet test tests/MouseMover.Core.Tests/MouseMover.Core.Tests.csproj --no-build -c Release
 ```
 
-*(Works on macOS, Linux, and Windows with `.NET 8 SDK`, or `.NET 9 SDK` via `RollForward=Major` on the test project.)*
+**macOS Native Swift / SwiftUI** (zero third-party dependencies, macOS 13+):
+
+```bash
+swift test --package-path src/MouseMover.MacOS
+swift build --package-path src/MouseMover.MacOS -c release
+./installer/build-macos-dmg.sh --version 1.0.0
+```
 
 ---
 
 ## Current Status
 
-> **Phase 6 Complete — CI Passing on `windows-latest`**
-> All 4 solution projects (`Core`, `Core.Tests`, `Platform.Windows`, `App`), the per-user Inno Setup installer ([installer/MouseMover.iss](installer/MouseMover.iss)), and the `windows-latest` CI/CD workflow ([.github/workflows/ci-release.yml](.github/workflows/ci-release.yml)) pass end to end with **0 warnings / 0 errors**, **30 / 30** tests passing, locked-mode `win-x64` restore, **0** vulnerable or third-party shipping NuGet packages, and a passing silent install/uninstall smoke test.
+> **Windows Phase 6 Complete + Native macOS Edition Implemented**
+> - **Windows:** All 4 `.NET 8` solution projects (`Core`, `Core.Tests`, `Platform.Windows`, `App`) and the per-user Inno Setup installer ([installer/MouseMover.iss](installer/MouseMover.iss)) pass CI on `windows-latest` (**0 warnings**, **30 / 30** tests, locked `win-x64` restore, **0** vulnerable packages).
+> - **macOS:** Zero-dependency native Swift / SwiftUI app ([src/MouseMover.MacOS/](src/MouseMover.MacOS/Package.swift)) mirroring the 5-state FSM, jittered presets, 5-step spotlight tutorial, Accessibility guidance, and scoped GitHub Releases updater (**23 / 23** Swift unit tests passing, ~1.1 MB release binary), plus [installer/build-macos-dmg.sh](installer/build-macos-dmg.sh) and `macos-latest` CI job in [.github/workflows/ci-release.yml](.github/workflows/ci-release.yml).
 
-- **Active Phase:** Phase 6 Complete — Ready for **Phase 7** (Real-World Windows/Teams Validation)
+- **Active Phase:** Phase 6 Complete (Windows & macOS) — Ready for **Phase 7** (Real-World Windows/macOS/Teams Validation)
 - **Code Gate:** Open (**Gate B** approved)
 - **Latest Green CI:** [Run #51891316229](https://github.com/asafked121/mouse-mover/actions/runs/51891316229)
-- **Next Milestone:** Phase 7 — Extended Microsoft Teams validation on Windows 10/11, non-technical usability walkthrough & `v1.0.0` release sign-off
+- **Next Milestone:** Phase 7 — Extended Microsoft Teams validation on Windows 10/11 & macOS 13+, non-technical usability walkthrough & release sign-off
 
 ---
 
@@ -57,7 +77,9 @@ dotnet test tests/MouseMover.Core.Tests/MouseMover.Core.Tests.csproj --no-build 
 | [docs/RESEARCH.md](docs/RESEARCH.md) | Phase 1 research report: Teams idle detection, sleep vs. activity APIs, jitter/micro-motion, self-input disambiguation, UIPI, and taskbar/tray UX |
 | [docs/ARCHITECTURE_AND_UX.md](docs/ARCHITECTURE_AND_UX.md) | Phase 2 pre-code blueprint: 5-state FSM, Core interfaces, taskbar/tray UX, 5-step spotlight tutorial storyboard, settings schema, accessibility, and copy guide |
 | [installer/MouseMover.iss](installer/MouseMover.iss) | Per-user Inno Setup installer script (`PrivilegesRequired=lowest`, zero UAC/admin prompt, clean uninstall) |
-| [.github/workflows/ci-release.yml](.github/workflows/ci-release.yml) | Automated `windows-latest` CI/CD: locked restore, build, test, vulnerability & security audits, self-contained publish, signing, installer, `SHA256SUMS.txt`, and smoke test |
+| [installer/build-macos-dmg.sh](installer/build-macos-dmg.sh) | macOS `.app` bundle & `.dmg` packager (headless icon generation, `codesign`, `/Applications` symlink, `SHA256SUMS-macOS.txt`) |
+| [src/MouseMover.MacOS/Package.swift](src/MouseMover.MacOS/Package.swift) | Zero-dependency native Swift / SwiftUI macOS package (`MouseMoverMacCore`, `MouseMoverMac`, `MouseMoverMacCoreTests`) |
+| [.github/workflows/ci-release.yml](.github/workflows/ci-release.yml) | Automated `windows-latest` & `macos-latest` CI/CD: build, test, security audits, packaging, combined `SHA256SUMS.txt`, and smoke tests |
 | [memory/INDEX.md](memory/INDEX.md) | Central Map of Content (MoC) for the ever-expanding, interconnected agent memory graph |
 | [memory/timeline.md](memory/timeline.md) | Chronological log of milestones, phase transitions, and agent handoffs |
 

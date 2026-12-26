@@ -6,9 +6,9 @@ This is the central hub of the repository's ever-expanding, interconnected agent
 
 ## Live Project Snapshot
 
-- **Current Phase:** Phase 6 Complete — Per-User Installer & CI/CD Pipeline Ready
-- **Code Gate:** **OPEN** (All 4 projects building with 0 warnings; 30/30 tests passing; locked `win-x64` restore; 0 vulnerabilities)
-- **Next Milestone:** **Phase 7** — Real-world Windows 10/11 & Microsoft Teams validation checklist and v1.0 sign-off
+- **Current Phase:** Windows Phase 6 Complete + Native macOS Edition Implemented
+- **Code Gate:** **OPEN** (Windows: 4 projects building with 0 warnings, 30/30 tests passing; macOS: Swift/SwiftUI app building cleanly in release mode, 23/23 tests passing, DMG packager & CI job added)
+- **Next Milestone:** **Phase 7** — Real-world Windows 10/11, macOS 13+ & Microsoft Teams validation checklist and release sign-off
 - **Primary Spec:** [AGENTS.md](../AGENTS.md)
 - **Master Roadmap:** [PLAN.md](../PLAN.md)
 - **Research Report:** [docs/RESEARCH.md](../docs/RESEARCH.md)
@@ -43,6 +43,7 @@ This is the central hub of the repository's ever-expanding, interconnected agent
 - [008 — WPF Desktop App, Taskbar/Tray & Spotlight Tutorial](decisions/008-wpf-app-taskbar-tray-and-tutorial.md) — Implemented `MouseMover.App` (`asInvoker`, `PerMonitorV2`, managed PNG-in-ICO, built-in `NotifyIcon`, 5-step spotlight tutorial, zero 3P NuGet deps) (`Active`)
 - [009 — Per-User Inno Setup Installer & CI/CD Pipeline](decisions/009-per-user-installer-and-cicd-pipeline.md) — Added `installer/MouseMover.iss`, `.github/workflows/ci-release.yml`, and locked-mode `win-x64` self-contained restore (`Active`)
 - [010 — Scoped GitHub Releases Updater](decisions/010-scoped-github-releases-updater.md) — User-authorized amendment allowing read-only HTTPS update checks & SHA-256-verified installer download from GitHub Releases only; zero telemetry (`Active`)
+- [011 — Native Swift / SwiftUI macOS Edition](decisions/011-macos-native-swiftui-app.md) — Zero-dependency native macOS 13+ app mirroring the 5-state FSM, tutorial, settings validation, scoped updater, DMG packager, and unified CI/CD release pipeline (`Active`)
 
 ---
 

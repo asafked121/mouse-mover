@@ -59,3 +59,10 @@ Append-only chronological record of project milestones, phase transitions, decis
   - `v1.0.1` (custom multi-resolution Windows 11-style `MouseMover.ico`) auto-published cleanly via CI run `51893672830`.
   - Recorded [010 — Scoped GitHub Releases Updater](decisions/010-scoped-github-releases-updater.md) amending [AGENTS.md](../AGENTS.md) §7.1/§7.3 and [003](decisions/003-security-and-privacy-invariants.md) with user approval.
   - Added pure `UpdateModels`, `IUpdateService`, `UpdateReleaseParser` (with deterministic unit tests), `GitHubUpdateService` (HTTPS allowlist, manual redirect check, constant-time SHA-256 verification), **Check for updates** button (window + tray), and silent startup check that politely asks before updating.
+- **Native macOS edition implemented (`src/MouseMover.MacOS/` & `installer/build-macos-dmg.sh`):**
+  - Recorded [011 — Native Swift / SwiftUI macOS Edition](decisions/011-macos-native-swiftui-app.md) after user selected native Swift/SwiftUI over Avalonia.
+  - Added zero-dependency Swift Package (`MouseMoverMacCore`, `MouseMoverMac`, `MouseMoverMacCoreTests`) mirroring the 5-state FSM, jittered presets (`Every 1 / 3 / 4 min`), balanced `±1 px` round-trip motion, atomic JSON settings, 5-step macOS spotlight tutorial (Menu Bar & **Keep in Dock** tip), Accessibility permission guidance, and scoped GitHub Releases updater (`MouseMover-macOS.dmg` + `SHA256SUMS.txt`).
+  - Added `installer/build-macos-dmg.sh` (headless `CoreGraphics` `.icns` generator, `xattr -cr` cleanup, `codesign`, `hdiutil` DMG + `/Applications` symlink, `SHA256SUMS-macOS.txt`).
+  - Extended `.github/workflows/ci-release.yml` with `build-test-package-macos` (`macos-latest`, universal binary, static security check, DMG smoke test) and combined `SHA256SUMS.txt` publishing.
+  - Verified: `swift test` **23 / 23 passed**, `swift build -c release` **0 warnings / 0 errors** (~1.1 MB binary), macOS static security invariant check passed.
+  - Updated [INDEX.md](INDEX.md), [README.md](../README.md), and `.gitignore`.

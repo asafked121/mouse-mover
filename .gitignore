@@ -31,3 +31,10 @@ installer/output/
 
 # External IDE/agent hooks
 .github/modernize/
+
+# Swift / macOS build & package outputs
+.build/
+.swiftpm/
+Package.resolved
+*.dmg
+*.app/
