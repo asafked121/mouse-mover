@@ -8,7 +8,7 @@ A super-friendly desktop utility for **Windows 10/11** and **macOS 13+** that ge
 
 ### For macOS 13+ Users (Apple Silicon & Intel)
 
-1. **Download:** Grab `MouseMover-macOS.dmg` from the [GitHub Releases](https://github.com/asafked121/mouse-mover/releases) page (or from the latest passing [GitHub Actions run](https://github.com/asafked121/mouse-mover/actions) artifact `MouseMover-macOS`).
+1. **Download:** Grab `MouseMover-macOS.dmg` from the [GitHub Releases](https://github.com/asafked121/mouse-mover/releases) page under the **`mac-v*`** release stream (or from the latest passing [GitHub Actions run](https://github.com/asafked121/mouse-mover/actions) artifact `MouseMover-macOS`).
 2. **Install:** Open `MouseMover-macOS.dmg` and drag **Mouse Mover** into **Applications**.
 3. **One-time permission:** On first launch, macOS asks you to allow Mouse Mover in **System Settings → Privacy & Security → Accessibility** so it can perform tiny cursor nudges. A friendly banner in the app opens that setting in one click.
 4. **Keep it handy:**
@@ -77,9 +77,10 @@ swift build --package-path src/MouseMover.MacOS -c release
 | [docs/RESEARCH.md](docs/RESEARCH.md) | Phase 1 research report: Teams idle detection, sleep vs. activity APIs, jitter/micro-motion, self-input disambiguation, UIPI, and taskbar/tray UX |
 | [docs/ARCHITECTURE_AND_UX.md](docs/ARCHITECTURE_AND_UX.md) | Phase 2 pre-code blueprint: 5-state FSM, Core interfaces, taskbar/tray UX, 5-step spotlight tutorial storyboard, settings schema, accessibility, and copy guide |
 | [installer/MouseMover.iss](installer/MouseMover.iss) | Per-user Inno Setup installer script (`PrivilegesRequired=lowest`, zero UAC/admin prompt, clean uninstall) |
-| [installer/build-macos-dmg.sh](installer/build-macos-dmg.sh) | macOS `.app` bundle & `.dmg` packager (headless icon generation, `codesign`, `/Applications` symlink, `SHA256SUMS-macOS.txt`) |
+| [installer/build-macos-dmg.sh](installer/build-macos-dmg.sh) | macOS `.app` bundle & `.dmg` packager (headless icon generation, `codesign`, `/Applications` symlink, `SHA256SUMS.txt`) |
 | [src/MouseMover.MacOS/Package.swift](src/MouseMover.MacOS/Package.swift) | Zero-dependency native Swift / SwiftUI macOS package (`MouseMoverMacCore`, `MouseMoverMac`, `MouseMoverMacCoreTests`) |
-| [.github/workflows/ci-release.yml](.github/workflows/ci-release.yml) | Automated `windows-latest` & `macos-latest` CI/CD: build, test, security audits, packaging, combined `SHA256SUMS.txt`, and smoke tests |
+| [.github/workflows/ci-release.yml](.github/workflows/ci-release.yml) | Automated `windows-latest` CI/CD & independent Windows release stream (`v*` tags → `MouseMover-Setup.exe` + `SHA256SUMS.txt`) |
+| [.github/workflows/ci-release-macos.yml](.github/workflows/ci-release-macos.yml) | Automated `macos-latest` CI/CD & independent macOS release stream (`mac-v*` tags → `MouseMover-macOS.dmg` + `SHA256SUMS.txt`) |
 | [memory/INDEX.md](memory/INDEX.md) | Central Map of Content (MoC) for the ever-expanding, interconnected agent memory graph |
 | [memory/timeline.md](memory/timeline.md) | Chronological log of milestones, phase transitions, and agent handoffs |
 

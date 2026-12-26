@@ -106,6 +106,55 @@ public sealed class UpdateReleaseParserTests
     }
 
     [Fact]
+    public void ParseGitHubReleaseJson_Array_IgnoresMacReleasesAndDrafts()
+    {
+        const string json = """
+            [
+              {
+                "tag_name": "mac-v2.0.0",
+                "draft": false,
+                "prerelease": false,
+                "assets": [
+                  {
+                    "name": "MouseMover-macOS.dmg",
+                    "browser_download_url": "https://github.com/asafked121/mouse-mover/releases/download/mac-v2.0.0/MouseMover-macOS.dmg"
+                  }
+                ]
+              },
+              {
+                "tag_name": "v1.2.0",
+                "draft": true,
+                "prerelease": false,
+                "assets": []
+              },
+              {
+                "tag_name": "v1.1.1",
+                "draft": false,
+                "prerelease": false,
+                "html_url": "https://github.com/asafked121/mouse-mover/releases/tag/v1.1.1",
+                "assets": [
+                  {
+                    "name": "MouseMover-Setup.exe",
+                    "browser_download_url": "https://github.com/asafked121/mouse-mover/releases/download/v1.1.1/MouseMover-Setup.exe"
+                  },
+                  {
+                    "name": "SHA256SUMS.txt",
+                    "browser_download_url": "https://github.com/asafked121/mouse-mover/releases/download/v1.1.1/SHA256SUMS.txt"
+                  }
+                ]
+              }
+            ]
+            """;
+
+        UpdateCheckResult result = UpdateReleaseParser.ParseGitHubReleaseJson(json, new Version(1, 0, 1));
+
+        Assert.Equal(UpdateCheckStatus.UpdateAvailable, result.Status);
+        Assert.NotNull(result.AvailableRelease);
+        Assert.Equal("v1.1.1", result.AvailableRelease!.TagName);
+        Assert.Equal(new Version(1, 1, 1), result.AvailableRelease.Version);
+    }
+
+    [Fact]
     public void ParseGitHubReleaseJson_MalformedJson_ReturnsFailed()
     {
         UpdateCheckResult result = UpdateReleaseParser.ParseGitHubReleaseJson("{broken", new Version(1, 0, 1));

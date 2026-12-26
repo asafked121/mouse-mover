@@ -98,97 +98,162 @@ public static class UpdateReleaseParser
         {
             using JsonDocument doc = JsonDocument.Parse(json);
             JsonElement root = doc.RootElement;
+
+            if (root.ValueKind == JsonValueKind.Array)
+            {
+                Version? bestVersion = null;
+                JsonElement? bestElement = null;
+
+                foreach (JsonElement item in root.EnumerateArray())
+                {
+                    if (item.ValueKind != JsonValueKind.Object)
+                    {
+                        continue;
+                    }
+
+                    if (item.TryGetProperty("draft", out JsonElement draftEl) && draftEl.ValueKind == JsonValueKind.True)
+                    {
+                        continue;
+                    }
+
+                    if (item.TryGetProperty("prerelease", out JsonElement preEl) && preEl.ValueKind == JsonValueKind.True)
+                    {
+                        continue;
+                    }
+
+                    if (!item.TryGetProperty("tag_name", out JsonElement itemTagEl)
+                        || itemTagEl.ValueKind != JsonValueKind.String)
+                    {
+                        continue;
+                    }
+
+                    string? itemTag = itemTagEl.GetString()?.Trim();
+                    if (string.IsNullOrWhiteSpace(itemTag)
+                        || itemTag.StartsWith("mac-", StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
+
+                    if (!TryParseTagVersion(itemTag, out Version candidateVersion))
+                    {
+                        continue;
+                    }
+
+                    if (bestVersion is null || candidateVersion > bestVersion)
+                    {
+                        bestVersion = candidateVersion;
+                        bestElement = item;
+                    }
+                }
+
+                if (bestElement is null)
+                {
+                    return new UpdateCheckResult(
+                        UpdateCheckStatus.UpToDate,
+                        normalizedCurrent,
+                        null,
+                        $"You're up to date (v{normalizedCurrent.ToString(3)}).");
+                }
+
+                return EvaluateSingleReleaseObject(bestElement.Value, normalizedCurrent);
+            }
+
             if (root.ValueKind != JsonValueKind.Object)
             {
                 return FailedResult(normalizedCurrent);
             }
 
-            if (!root.TryGetProperty("tag_name", out JsonElement tagElement)
-                || tagElement.ValueKind != JsonValueKind.String
-                || !TryParseTagVersion(tagElement.GetString(), out Version latestVersion))
-            {
-                return FailedResult(normalizedCurrent);
-            }
-
-            string tagName = tagElement.GetString()!.Trim();
-            if (!IsNewerVersion(normalizedCurrent, latestVersion))
-            {
-                return new UpdateCheckResult(
-                    UpdateCheckStatus.UpToDate,
-                    normalizedCurrent,
-                    null,
-                    $"You're up to date (v{normalizedCurrent.ToString(3)}).");
-            }
-
-            Uri? releasePageUri = null;
-            if (root.TryGetProperty("html_url", out JsonElement htmlUrlElement)
-                && htmlUrlElement.ValueKind == JsonValueKind.String
-                && Uri.TryCreate(htmlUrlElement.GetString(), UriKind.Absolute, out Uri? parsedPage)
-                && IsAllowedUpdateUri(parsedPage))
-            {
-                releasePageUri = parsedPage;
-            }
-
-            Uri? installerUri = null;
-            Uri? checksumsUri = null;
-
-            if (root.TryGetProperty("assets", out JsonElement assetsElement)
-                && assetsElement.ValueKind == JsonValueKind.Array)
-            {
-                foreach (JsonElement asset in assetsElement.EnumerateArray())
-                {
-                    if (!asset.TryGetProperty("name", out JsonElement nameEl)
-                        || nameEl.ValueKind != JsonValueKind.String
-                        || !asset.TryGetProperty("browser_download_url", out JsonElement urlEl)
-                        || urlEl.ValueKind != JsonValueKind.String)
-                    {
-                        continue;
-                    }
-
-                    string? name = nameEl.GetString();
-                    string? rawUrl = urlEl.GetString();
-                    if (!Uri.TryCreate(rawUrl, UriKind.Absolute, out Uri? assetUri) || !IsAllowedUpdateUri(assetUri))
-                    {
-                        continue;
-                    }
-
-                    if (string.Equals(name, InstallerAssetName, StringComparison.OrdinalIgnoreCase))
-                    {
-                        installerUri = assetUri;
-                    }
-                    else if (string.Equals(name, ChecksumsAssetName, StringComparison.OrdinalIgnoreCase))
-                    {
-                        checksumsUri = assetUri;
-                    }
-                }
-            }
-
-            if (installerUri is null || checksumsUri is null)
-            {
-                return new UpdateCheckResult(
-                    UpdateCheckStatus.Failed,
-                    normalizedCurrent,
-                    null,
-                    "A new version was found, but its installer files aren't ready yet. Please check back in a few minutes.");
-            }
-
-            UpdateReleaseInfo info = new(
-                Version: latestVersion,
-                TagName: tagName,
-                InstallerUrl: installerUri,
-                ChecksumsUrl: checksumsUri,
-                ReleasePageUrl: releasePageUri ?? installerUri);
-
-            return new UpdateCheckResult(
-                UpdateCheckStatus.UpdateAvailable,
-                normalizedCurrent,
-                info,
-                $"Version v{latestVersion.ToString(3)} is available (you have v{normalizedCurrent.ToString(3)}). Would you like to update?");
+            return EvaluateSingleReleaseObject(root, normalizedCurrent);
         }
         catch (JsonException)
         {
             return FailedResult(normalizedCurrent);
         }
+    }
+
+    private static UpdateCheckResult EvaluateSingleReleaseObject(JsonElement root, Version normalizedCurrent)
+    {
+        if (!root.TryGetProperty("tag_name", out JsonElement tagElement)
+            || tagElement.ValueKind != JsonValueKind.String
+            || !TryParseTagVersion(tagElement.GetString(), out Version latestVersion))
+        {
+            return FailedResult(normalizedCurrent);
+        }
+
+        string tagName = tagElement.GetString()!.Trim();
+        if (!IsNewerVersion(normalizedCurrent, latestVersion))
+        {
+            return new UpdateCheckResult(
+                UpdateCheckStatus.UpToDate,
+                normalizedCurrent,
+                null,
+                $"You're up to date (v{normalizedCurrent.ToString(3)}).");
+        }
+
+        Uri? releasePageUri = null;
+        if (root.TryGetProperty("html_url", out JsonElement htmlUrlElement)
+            && htmlUrlElement.ValueKind == JsonValueKind.String
+            && Uri.TryCreate(htmlUrlElement.GetString(), UriKind.Absolute, out Uri? parsedPage)
+            && IsAllowedUpdateUri(parsedPage))
+        {
+            releasePageUri = parsedPage;
+        }
+
+        Uri? installerUri = null;
+        Uri? checksumsUri = null;
+
+        if (root.TryGetProperty("assets", out JsonElement assetsElement)
+            && assetsElement.ValueKind == JsonValueKind.Array)
+        {
+            foreach (JsonElement asset in assetsElement.EnumerateArray())
+            {
+                if (!asset.TryGetProperty("name", out JsonElement nameEl)
+                    || nameEl.ValueKind != JsonValueKind.String
+                    || !asset.TryGetProperty("browser_download_url", out JsonElement urlEl)
+                    || urlEl.ValueKind != JsonValueKind.String)
+                {
+                    continue;
+                }
+
+                string? name = nameEl.GetString();
+                string? rawUrl = urlEl.GetString();
+                if (!Uri.TryCreate(rawUrl, UriKind.Absolute, out Uri? assetUri) || !IsAllowedUpdateUri(assetUri))
+                {
+                    continue;
+                }
+
+                if (string.Equals(name, InstallerAssetName, StringComparison.OrdinalIgnoreCase))
+                {
+                    installerUri = assetUri;
+                }
+                else if (string.Equals(name, ChecksumsAssetName, StringComparison.OrdinalIgnoreCase))
+                {
+                    checksumsUri = assetUri;
+                }
+            }
+        }
+
+        if (installerUri is null || checksumsUri is null)
+        {
+            return new UpdateCheckResult(
+                UpdateCheckStatus.Failed,
+                normalizedCurrent,
+                null,
+                "A new version was found, but its installer files aren't ready yet. Please check back in a few minutes.");
+        }
+
+        UpdateReleaseInfo info = new(
+            Version: latestVersion,
+            TagName: tagName,
+            InstallerUrl: installerUri,
+            ChecksumsUrl: checksumsUri,
+            ReleasePageUrl: releasePageUri ?? installerUri);
+
+        return new UpdateCheckResult(
+            UpdateCheckStatus.UpdateAvailable,
+            normalizedCurrent,
+            info,
+            $"Version v{latestVersion.ToString(3)} is available (you have v{normalizedCurrent.ToString(3)}). Would you like to update?");
     }
 
     public static bool TryExtractExpectedSha256(string? checksumsText, string targetFileName, out string hexSha256)

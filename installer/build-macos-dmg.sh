@@ -207,8 +207,8 @@ if [[ "$SIGN_IDENTITY" != "-" ]]; then
     codesign --force --sign "$SIGN_IDENTITY" "$DMG_PATH"
 fi
 
-SUM_PATH="$OUT_DIR/SHA256SUMS-macOS.txt"
-(cd "$OUT_DIR" && shasum -a 256 "MouseMover-macOS.dmg" > "SHA256SUMS-macOS.txt")
+SUM_PATH="$OUT_DIR/SHA256SUMS.txt"
+(cd "$OUT_DIR" && shasum -a 256 "MouseMover-macOS.dmg" > "SHA256SUMS.txt")
 
 echo "Created $DMG_PATH"
 cat "$SUM_PATH"

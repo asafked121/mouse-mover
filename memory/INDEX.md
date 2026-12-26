@@ -7,7 +7,7 @@ This is the central hub of the repository's ever-expanding, interconnected agent
 ## Live Project Snapshot
 
 - **Current Phase:** Windows Phase 6 Complete + Native macOS Edition Implemented
-- **Code Gate:** **OPEN** (Windows: 4 projects building with 0 warnings, 30/30 tests passing; macOS: Swift/SwiftUI app building cleanly in release mode, 23/23 tests passing, DMG packager & CI job added)
+- **Code Gate:** **OPEN** (Windows: 4 projects building with 0 warnings, 30+ tests, `v*` stream; macOS: Swift/SwiftUI app building cleanly in release mode, 26/26 tests, `mac-v*` stream)
 - **Next Milestone:** **Phase 7** — Real-world Windows 10/11, macOS 13+ & Microsoft Teams validation checklist and release sign-off
 - **Primary Spec:** [AGENTS.md](../AGENTS.md)
 - **Master Roadmap:** [PLAN.md](../PLAN.md)

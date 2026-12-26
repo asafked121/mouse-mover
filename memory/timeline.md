@@ -66,3 +66,8 @@ Append-only chronological record of project milestones, phase transitions, decis
   - Extended `.github/workflows/ci-release.yml` with `build-test-package-macos` (`macos-latest`, universal binary, static security check, DMG smoke test) and combined `SHA256SUMS.txt` publishing.
   - Verified: `swift test` **23 / 23 passed**, `swift build -c release` **0 warnings / 0 errors** (~1.1 MB binary), macOS static security invariant check passed.
   - Updated [INDEX.md](INDEX.md), [README.md](../README.md), and `.gitignore`.
+- **Split Windows (`v*`) and macOS (`mac-v*`) release streams:**
+  - Restored `.github/workflows/ci-release.yml` to Windows-only (`v*` tags) and created `.github/workflows/ci-release-macos.yml` (`mac-v*` tags, `--latest=false` to protect existing Windows `/releases/latest` clients).
+  - Updated `installer/build-macos-dmg.sh` to output `SHA256SUMS.txt` directly for the macOS release.
+  - Updated both updaters (`UpdateReleaseParser` + `GitHubUpdateService` in Swift and C#) to query `/releases?per_page=20` and strictly filter to their own platform's release tags, ignoring drafts/prereleases and the other OS's tags.
+  - Updated [011 — Native Swift / SwiftUI macOS Edition](decisions/011-macos-native-swiftui-app.md), [INDEX.md](INDEX.md), and [README.md](../README.md).
