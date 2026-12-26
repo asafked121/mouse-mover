@@ -10,6 +10,7 @@
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\MouseMover.ico</ApplicationIcon>
     <AssemblyName>MouseMover</AssemblyName>
     <RootNamespace>MouseMover.App</RootNamespace>
     <Version>1.0.0</Version>
@@ -19,6 +20,10 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\MouseMover.ico" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\MouseMover.Core\MouseMover.Core.csproj" />

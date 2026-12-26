@@ -78,7 +78,6 @@ public partial class MainWindow : Window
             PrimaryStartStopButton.Background = primaryBg;
         }
 
-        Icon = IconFactory.CreateWindowIcon(state);
         TaskbarInfo.Overlay = IconFactory.CreateTaskbarOverlay(state);
 
         bool showPause = state is AppLifecycleState.Active or AppLifecycleState.YieldingToUser;

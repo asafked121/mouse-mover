@@ -37,6 +37,7 @@ SolidCompression=yes
 WizardStyle=modern
 UninstallDisplayIcon={app}\{#AppExeName}
 UninstallDisplayName={#AppName}
+SetupIconFile=..\src\MouseMover.App\Assets\MouseMover.ico
 AppMutex=Local\MouseMover_SingleInstance
 CloseApplications=yes
 RestartApplications=no
