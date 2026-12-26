@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "dependencies": {
+    "net8.0-windows7.0": {
+      "mousemover.core": {
+        "type": "Project"
+      },
+      "mousemover.platform.windows": {
+        "type": "Project",
+        "dependencies": {
+          "MouseMover.Core": "[1.0.0, )"
+        }
+      }
+    },
+    "net8.0-windows7.0/win-x64": {}
+  }
+}

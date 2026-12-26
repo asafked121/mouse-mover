@@ -1,0 +1,33 @@
+# Build outputs
+bin/
+obj/
+publish/
+TestResults/
+*.trx
+*.coverage
+
+# IDE & editor files
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.sln.docstates
+
+# OS junk
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Backups & temp files
+*.bak
+*.old
+*.tmp
+*_tmp*
+*.log
+
+# Installer outputs
+installer/output/
+
+# External IDE/agent hooks
+.github/modernize/

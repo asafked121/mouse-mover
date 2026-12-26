@@ -1,0 +1,420 @@
+<Window x:Class="MouseMover.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Mouse Mover"
+        Width="400"
+        Height="560"
+        MinWidth="360"
+        MinHeight="480"
+        ResizeMode="CanMinimize"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource WindowBackgroundBrush}"
+        Foreground="{DynamicResource PrimaryTextBrush}"
+        PreviewKeyDown="Window_PreviewKeyDown"
+        Closing="Window_Closing">
+
+  <Window.TaskbarItemInfo>
+    <TaskbarItemInfo x:Name="TaskbarInfo" Description="Mouse Mover">
+      <TaskbarItemInfo.ThumbButtonInfos>
+        <ThumbButtonInfo x:Name="ThumbToggleButton"
+                         Description="Start"
+                         Click="ThumbToggleButton_Click" />
+      </TaskbarItemInfo.ThumbButtonInfos>
+    </TaskbarItemInfo>
+  </Window.TaskbarItemInfo>
+
+  <Grid x:Name="RootGrid">
+    <!-- Main content layer -->
+    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollBarVisibility="Disabled">
+      <StackPanel Margin="22,18,22,20">
+
+        <!-- Header row -->
+        <Grid Margin="0,0,0,14">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <Border Width="28" Height="28" CornerRadius="14"
+                    Background="{DynamicResource AccentBrush}" Margin="0,0,10,0">
+              <Ellipse Width="9" Height="9" Fill="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <TextBlock Text="Mouse Mover"
+                       FontSize="19"
+                       FontWeight="SemiBold"
+                       VerticalAlignment="Center"
+                       Foreground="{DynamicResource PrimaryTextBrush}" />
+          </StackPanel>
+          <Button Grid.Column="1"
+                  Content="Tutorial"
+                  Command="{Binding StartTutorialCommand}"
+                  Padding="12,5"
+                  FontSize="12"
+                  Background="{DynamicResource SubtleButtonBrush}"
+                  Foreground="{DynamicResource PrimaryTextBrush}"
+                  BorderBrush="{DynamicResource CardBorderBrush}"
+                  BorderThickness="1"
+                  Cursor="Hand"
+                  FocusVisualStyle="{StaticResource AccessibleFocusVisual}"
+                  AutomationProperties.Name="How it works tutorial"
+                  AutomationProperties.HelpText="Opens a short interactive tour of Mouse Mover."
+                  TabIndex="5" />
+        </Grid>
+
+        <!-- First-launch optional 1-click-skippable tour offer -->
+        <Border Visibility="{Binding ShowFirstLaunchBanner, Converter={StaticResource BoolToVisibility}}"
+                Background="{DynamicResource NoticeBackgroundBrush}"
+                BorderBrush="{DynamicResource NoticeBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="10"
+                Padding="12"
+                Margin="0,0,0,12">
+          <StackPanel>
+            <TextBlock Text="New here? Take a quick 1-minute tour to see how everything works."
+                       TextWrapping="Wrap"
+                       FontSize="12.5"
+                       Foreground="{DynamicResource PrimaryTextBrush}"
+                       Margin="0,0,0,8" />
+            <StackPanel Orientation="Horizontal">
+              <Button Content="Start tour"
+                      Command="{Binding StartTutorialCommand}"
+                      Padding="12,5"
+                      Margin="0,0,8,0"
+                      Background="{DynamicResource AccentBrush}"
+                      Foreground="White"
+                      BorderThickness="0"
+                      Cursor="Hand"
+                      FocusVisualStyle="{StaticResource AccessibleFocusVisual}" />
+              <Button Content="Skip for now"
+                      Command="{Binding DismissFirstLaunchTutorialCommand}"
+                      Padding="10,5"
+                      Background="Transparent"
+                      Foreground="{DynamicResource SecondaryTextBrush}"
+                      BorderThickness="0"
+                      Cursor="Hand"
+                      FocusVisualStyle="{StaticResource AccessibleFocusVisual}" />
+            </StackPanel>
+          </StackPanel>
+        </Border>
+
+        <!-- Plain-English notice banner -->
+        <Border Visibility="{Binding HasNotice, Converter={StaticResource BoolToVisibility}}"
+                Background="{DynamicResource NoticeBackgroundBrush}"
+                BorderBrush="{DynamicResource NoticeBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="10"
+                Padding="12,10"
+                Margin="0,0,0,12">
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="{Binding NoticeMessage}"
+                       TextWrapping="Wrap"
+                       FontSize="12.5"
+                       VerticalAlignment="Center"
+                       Foreground="{DynamicResource PrimaryTextBrush}" />
+            <Button Grid.Column="1"
+                    Content="OK"
+                    Command="{Binding DismissNoticeCommand}"
+                    Margin="10,0,0,0"
+                    Padding="10,4"
+                    Background="{DynamicResource SubtleButtonBrush}"
+                    Foreground="{DynamicResource PrimaryTextBrush}"
+                    BorderBrush="{DynamicResource CardBorderBrush}"
+                    BorderThickness="1"
+                    Cursor="Hand"
+                    TabIndex="6"
+                    FocusVisualStyle="{StaticResource AccessibleFocusVisual}"
+                    AutomationProperties.Name="Dismiss notice" />
+          </Grid>
+        </Border>
+
+        <!-- Primary control card -->
+        <Border Background="{DynamicResource CardBackgroundBrush}"
+                BorderBrush="{DynamicResource CardBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="14"
+                Padding="20,22"
+                Margin="0,0,0,14">
+          <StackPanel HorizontalAlignment="Center">
+
+            <!-- Status pill: color + icon + plain-English text -->
+            <Border x:Name="StatusPill"
+                    CornerRadius="18"
+                    Padding="14,6"
+                    HorizontalAlignment="Center"
+                    Margin="0,0,0,18"
+                    AutomationProperties.Name="{Binding StatusAutomationName}"
+                    AutomationProperties.HelpText="Shows whether Mouse Mover is currently active.">
+              <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock x:Name="StatusGlyphText"
+                           Text="{Binding StatusGlyph}"
+                           FontSize="12"
+                           FontWeight="Bold"
+                           Margin="0,0,7,0"
+                           VerticalAlignment="Center" />
+                <TextBlock x:Name="StatusLabelText"
+                           Text="{Binding StatusText}"
+                           FontSize="13.5"
+                           FontWeight="SemiBold"
+                           VerticalAlignment="Center" />
+              </StackPanel>
+            </Border>
+
+            <!-- Single unmistakable Primary Start / Stop button -->
+            <Button x:Name="PrimaryStartStopButton"
+                    Command="{Binding PrimaryActionCommand}"
+                    MinWidth="210"
+                    MinHeight="54"
+                    Padding="24,12"
+                    FontSize="17"
+                    FontWeight="SemiBold"
+                    Foreground="White"
+                    Background="{DynamicResource AccentBrush}"
+                    BorderThickness="0"
+                    Cursor="Hand"
+                    TabIndex="1"
+                    FocusVisualStyle="{StaticResource AccessibleFocusVisual}"
+                    AutomationProperties.Name="{Binding PrimaryButtonAutomationName}"
+                    AutomationProperties.HelpText="Starts or stops gentle cursor nudges and keeps your display awake.">
+              <Button.Resources>
+                <Style TargetType="Border">
+                  <Setter Property="CornerRadius" Value="12" />
+                </Style>
+              </Button.Resources>
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                <TextBlock Text="{Binding PrimaryButtonGlyph}" Margin="0,0,10,0" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding PrimaryButtonText}" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+
+            <TextBlock Text="{Binding HelperSubtitle}"
+                       TextAlignment="Center"
+                       TextWrapping="Wrap"
+                       FontSize="12.5"
+                       Margin="0,12,0,0"
+                       MaxWidth="290"
+                       Foreground="{DynamicResource SecondaryTextBrush}" />
+          </StackPanel>
+        </Border>
+
+        <!-- Settings card -->
+        <Border Background="{DynamicResource CardBackgroundBrush}"
+                BorderBrush="{DynamicResource CardBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="14"
+                Padding="18,16"
+                Margin="0,0,0,14">
+          <StackPanel>
+            <StackPanel x:Name="TimingAndAutoStopPanel">
+              <TextBlock Text="How often to nudge"
+                         FontSize="13"
+                         FontWeight="SemiBold"
+                         Margin="0,0,0,6"
+                         Foreground="{DynamicResource PrimaryTextBrush}" />
+              <ComboBox ItemsSource="{Binding IntervalOptions}"
+                        SelectedValue="{Binding SelectedInterval, Mode=TwoWay}"
+                        SelectedValuePath="Value"
+                        DisplayMemberPath="Label"
+                        MinHeight="34"
+                        Margin="0,0,0,14"
+                        FontSize="13"
+                        TabIndex="2"
+                        FocusVisualStyle="{StaticResource AccessibleFocusVisual}"
+                        AutomationProperties.Name="How often to nudge"
+                        AutomationProperties.HelpText="Choose how frequently Mouse Mover gently nudges the cursor." />
+
+              <TextBlock Text="Auto-stop timer"
+                         FontSize="13"
+                         FontWeight="SemiBold"
+                         Margin="0,0,0,6"
+                         Foreground="{DynamicResource PrimaryTextBrush}" />
+              <ComboBox ItemsSource="{Binding AutoStopOptions}"
+                        SelectedValue="{Binding SelectedAutoStop, Mode=TwoWay}"
+                        SelectedValuePath="Value"
+                        DisplayMemberPath="Label"
+                        MinHeight="34"
+                        Margin="0,0,0,14"
+                        FontSize="13"
+                        TabIndex="3"
+                        FocusVisualStyle="{StaticResource AccessibleFocusVisual}"
+                        AutomationProperties.Name="Auto-stop timer"
+                        AutomationProperties.HelpText="Optionally stop Mouse Mover automatically after a set time." />
+            </StackPanel>
+
+            <CheckBox IsChecked="{Binding StartWithWindows, Mode=TwoWay}"
+                      Content="Start with Windows"
+                      FontSize="13"
+                      Foreground="{DynamicResource PrimaryTextBrush}"
+                      VerticalContentAlignment="Center"
+                      TabIndex="4"
+                      FocusVisualStyle="{StaticResource AccessibleFocusVisual}"
+                      AutomationProperties.Name="Start with Windows"
+                      AutomationProperties.HelpText="When turned on, Mouse Mover opens automatically when you sign in to Windows." />
+          </StackPanel>
+        </Border>
+
+        <!-- Calm plain-English elevated window (UIPI) help note -->
+        <TextBlock Text="If you're working inside an administrator window, Mouse Mover still keeps your computer awake—and gentle cursor nudges pick right back up as soon as you switch back to a regular app."
+                   TextWrapping="Wrap"
+                   FontSize="11.5"
+                   LineHeight="17"
+                   Foreground="{DynamicResource SecondaryTextBrush}" />
+      </StackPanel>
+    </ScrollViewer>
+
+    <!-- Interactive Spotlight Tutorial Overlay -->
+    <Grid x:Name="TutorialOverlay"
+          Visibility="{Binding IsTutorialActive, Converter={StaticResource BoolToVisibility}}"
+          IsHitTestVisible="True"
+          AutomationProperties.Name="{Binding TutorialAutomationName}"
+          AutomationProperties.HelpText="Press Enter to continue, or Escape to close the tutorial.">
+
+      <!-- Dimmed backdrop with dynamic spotlight cutout -->
+      <Path x:Name="BackdropPath" Fill="#990F172A">
+        <Path.Data>
+          <CombinedGeometry GeometryCombineMode="Exclude">
+            <CombinedGeometry.Geometry1>
+              <RectangleGeometry x:Name="BackdropFullRect" Rect="0,0,400,560" />
+            </CombinedGeometry.Geometry1>
+            <CombinedGeometry.Geometry2>
+              <RectangleGeometry x:Name="SpotlightCutoutRect" Rect="0,0,0,0" RadiusX="12" RadiusY="12" />
+            </CombinedGeometry.Geometry2>
+          </CombinedGeometry>
+        </Path.Data>
+      </Path>
+
+      <!-- Crisp highlight ring around spotlighted control -->
+      <Rectangle x:Name="SpotlightRing"
+                 Stroke="#60A5FA"
+                 StrokeThickness="3"
+                 RadiusX="12"
+                 RadiusY="12"
+                 HorizontalAlignment="Left"
+                 VerticalAlignment="Top"
+                 IsHitTestVisible="False" />
+
+      <!-- Anchored callout card -->
+      <Border x:Name="TutorialCallout"
+              Background="{DynamicResource CardBackgroundBrush}"
+              BorderBrush="{DynamicResource AccentBrush}"
+              BorderThickness="2"
+              CornerRadius="14"
+              Padding="18,16"
+              Margin="20,0,20,22"
+              VerticalAlignment="Bottom"
+              MaxWidth="360">
+        <Border.Effect>
+          <DropShadowEffect BlurRadius="18" ShadowDepth="4" Opacity="0.35" />
+        </Border.Effect>
+        <StackPanel>
+          <Grid Margin="0,0,0,6">
+            <TextBlock Text="{Binding TutorialStepIndicator}"
+                       FontSize="11.5"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource AccentBrush}" />
+            <Button Content="Skip"
+                    Command="{Binding TutorialSkipCommand}"
+                    HorizontalAlignment="Right"
+                    Padding="6,1"
+                    FontSize="12"
+                    Background="Transparent"
+                    Foreground="{DynamicResource SecondaryTextBrush}"
+                    BorderThickness="0"
+                    Cursor="Hand"
+                    FocusVisualStyle="{StaticResource AccessibleFocusVisual}" />
+          </Grid>
+
+          <TextBlock Text="{Binding TutorialTitle}"
+                     FontSize="16"
+                     FontWeight="SemiBold"
+                     Foreground="{DynamicResource PrimaryTextBrush}"
+                     Margin="0,0,0,6" />
+
+          <TextBlock Text="{Binding TutorialDescription}"
+                     TextWrapping="Wrap"
+                     FontSize="12.5"
+                     LineHeight="18"
+                     Foreground="{DynamicResource SecondaryTextBrush}"
+                     Margin="0,0,0,10" />
+
+          <!-- Step 4 visual tip: Minimize vs Close + Win11 ^ chevron -->
+          <Border Visibility="{Binding IsStep4IllustrationVisible, Converter={StaticResource BoolToVisibility}}"
+                  Background="{DynamicResource SubtleButtonBrush}"
+                  CornerRadius="8"
+                  Padding="10,8"
+                  Margin="0,0,0,10">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+              <TextBlock Text="_  Taskbar" FontWeight="SemiBold" FontSize="12"
+                         Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,0,18,0" />
+              <TextBlock Text="×  Tray ( ^ )" FontWeight="SemiBold" FontSize="12"
+                         Foreground="{DynamicResource PrimaryTextBrush}" />
+            </StackPanel>
+          </Border>
+
+          <!-- Step 5 visual tip: Right-click taskbar icon -> Pin to taskbar -->
+          <Border Visibility="{Binding IsStep5IllustrationVisible, Converter={StaticResource BoolToVisibility}}"
+                  Background="{DynamicResource SubtleButtonBrush}"
+                  CornerRadius="8"
+                  Padding="10,8"
+                  Margin="0,0,0,10">
+            <StackPanel HorizontalAlignment="Center">
+              <TextBlock Text="Right-click taskbar icon  →  Pin to taskbar"
+                         FontWeight="SemiBold"
+                         FontSize="12"
+                         Foreground="{DynamicResource PrimaryTextBrush}" />
+            </StackPanel>
+          </Border>
+
+          <!-- Step 1 hands-on interactive action -->
+          <StackPanel Visibility="{Binding IsTutorialInteractiveStep, Converter={StaticResource BoolToVisibility}}"
+                      Margin="0,0,0,10">
+            <Button Content="Try a gentle nudge"
+                    Command="{Binding RunTutorialPreviewCommand}"
+                    Padding="14,8"
+                    FontSize="13"
+                    FontWeight="SemiBold"
+                    Background="{DynamicResource AccentBrush}"
+                    Foreground="White"
+                    BorderThickness="0"
+                    Cursor="Hand"
+                    FocusVisualStyle="{StaticResource AccessibleFocusVisual}" />
+            <TextBlock Visibility="{Binding HasCompletedTutorialPreview, Converter={StaticResource BoolToVisibility}}"
+                       Text="Nice! Did you see that tiny gentle nudge?"
+                       FontSize="12"
+                       FontWeight="SemiBold"
+                       Margin="0,6,0,0"
+                       Foreground="{DynamicResource StatusActiveFgBrush}" />
+          </StackPanel>
+
+          <Grid Margin="0,4,0,0">
+            <Button Content="Back"
+                    Command="{Binding TutorialBackCommand}"
+                    IsEnabled="{Binding CanTutorialGoBack}"
+                    HorizontalAlignment="Left"
+                    Padding="14,6"
+                    Background="{DynamicResource SubtleButtonBrush}"
+                    Foreground="{DynamicResource PrimaryTextBrush}"
+                    BorderBrush="{DynamicResource CardBorderBrush}"
+                    BorderThickness="1"
+                    Cursor="Hand"
+                    FocusVisualStyle="{StaticResource AccessibleFocusVisual}" />
+            <Button Content="{Binding TutorialNextButtonText}"
+                    Command="{Binding TutorialNextCommand}"
+                    HorizontalAlignment="Right"
+                    Padding="18,6"
+                    FontWeight="SemiBold"
+                    Background="{DynamicResource AccentBrush}"
+                    Foreground="White"
+                    BorderThickness="0"
+                    Cursor="Hand"
+                    FocusVisualStyle="{StaticResource AccessibleFocusVisual}" />
+          </Grid>
+        </StackPanel>
+      </Border>
+    </Grid>
+  </Grid>
+</Window>
