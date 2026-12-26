@@ -54,7 +54,7 @@ dotnet list MouseMover.sln package --vulnerable --include-transitive
 On **Windows** (or automatically via [.github/workflows/ci-release.yml](.github/workflows/ci-release.yml)):
 
 ```powershell
-dotnet publish src/MouseMover.App/MouseMover.App.csproj --no-restore -c Release -r win-x64 --self-contained true -p:PublishReadyToRun=true -o publish/win-x64
+dotnet publish src/MouseMover.App/MouseMover.App.csproj --no-restore -c Release -r win-x64 --self-contained true -o publish/win-x64
 iscc installer\MouseMover.iss
 ```
 
