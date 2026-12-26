@@ -4,14 +4,46 @@ A super-friendly Windows 10/11 desktop utility that gently moves your mouse curs
 
 ---
 
+## Quickstart
+
+### For Windows 10 / 11 Users (No Technical Setup Needed)
+
+1. **Download:** Grab `MouseMover-Setup.exe` from the [GitHub Releases](https://github.com/asafked121/mouse-mover/releases) page (or from the latest passing [GitHub Actions run](https://github.com/asafked121/mouse-mover/actions) artifact `MouseMover-Windows-x64`).
+2. **Install:** Double-click `MouseMover-Setup.exe`. It installs just for your account—**no administrator prompt** and no extra software required.
+3. **Start (or take the tour):** Open **Mouse Mover** from the Start Menu and click **Start**. First time opening it? Try the built-in 1-minute **Tutorial**—you can skip or replay it anytime without changing your settings.
+4. **Pick your pace:** **Every 3 minutes** is the default and keeps Microsoft Teams showing **Available**. You can also set an **Auto-stop timer** (*1 hour*, *2 hours*, *4 hours*, or *Never*).
+5. **Keep it handy:**
+   - **Minimize (`_`):** Keeps Mouse Mover on your **taskbar** with a status badge and quick hover **Start / Pause** button.
+   - **Close (`×`):** Tucks it into the **system tray** near the clock so it keeps running in the background. On Windows 11, check the little **^** arrow if you don't see it. Right-click the icon and choose **Quit** to close completely.
+   - **Pin it:** Right-click the Mouse Mover icon on your taskbar and choose **Pin to taskbar** for one-click access.
+6. **Automatic yielding:** Whenever you move your mouse or type, Mouse Mover steps aside immediately and waits until you pause.
+7. **Uninstall anytime:** Open Windows **Settings → Apps → Installed apps → Mouse Mover → Uninstall**. It cleanly removes the app, shortcuts, and any startup entry, and asks whether to remove your saved settings.
+
+*(Optional integrity check)* On PowerShell, compare `Get-FileHash .\MouseMover-Setup.exe -Algorithm SHA256` against the matching line in `SHA256SUMS.txt`.
+
+### For Developers
+
+```bash
+git clone git@github.com:asafked121/mouse-mover.git
+cd mouse-mover
+dotnet restore MouseMover.sln --locked-mode
+dotnet build MouseMover.sln --no-restore -c Release
+dotnet test tests/MouseMover.Core.Tests/MouseMover.Core.Tests.csproj --no-build -c Release
+```
+
+*(Works on macOS, Linux, and Windows with `.NET 8 SDK`, or `.NET 9 SDK` via `RollForward=Major` on the test project.)*
+
+---
+
 ## Current Status
 
-> **Phase 6 Complete — Installer & CI/CD Pipeline Ready**
-> All 4 solution projects (`Core`, `Core.Tests`, `Platform.Windows`, `App`), the per-user Inno Setup installer ([installer/MouseMover.iss](installer/MouseMover.iss)), and the `windows-latest` CI/CD workflow ([.github/workflows/ci-release.yml](.github/workflows/ci-release.yml)) are complete with **0 warnings / 0 errors**, **30 / 30** tests passing, locked-mode `win-x64` restore, and **0** vulnerable or third-party shipping NuGet packages.
+> **Phase 6 Complete — CI Passing on `windows-latest`**
+> All 4 solution projects (`Core`, `Core.Tests`, `Platform.Windows`, `App`), the per-user Inno Setup installer ([installer/MouseMover.iss](installer/MouseMover.iss)), and the `windows-latest` CI/CD workflow ([.github/workflows/ci-release.yml](.github/workflows/ci-release.yml)) pass end to end with **0 warnings / 0 errors**, **30 / 30** tests passing, locked-mode `win-x64` restore, **0** vulnerable or third-party shipping NuGet packages, and a passing silent install/uninstall smoke test.
 
 - **Active Phase:** Phase 6 Complete — Ready for **Phase 7** (Real-World Windows/Teams Validation)
 - **Code Gate:** Open (**Gate B** approved)
-- **Next Milestone:** Phase 7 — Windows 10/11 CI run, extended Microsoft Teams validation, non-technical usability walkthrough & v1.0 sign-off
+- **Latest Green CI:** [Run #51891316229](https://github.com/asafked121/mouse-mover/actions/runs/51891316229)
+- **Next Milestone:** Phase 7 — Extended Microsoft Teams validation on Windows 10/11, non-technical usability walkthrough & `v1.0.0` release sign-off
 
 ---
 
