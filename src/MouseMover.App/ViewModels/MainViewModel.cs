@@ -5,6 +5,7 @@ using MouseMover.Core.Abstractions;
 using MouseMover.Core.Lifecycle;
 using MouseMover.Core.Settings;
 using MouseMover.Core.Tutorial;
+using MouseMover.Core.Updates;
 using MouseMover.Platform.Windows.Logging;
 
 namespace MouseMover.App.ViewModels;
@@ -19,11 +20,18 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private readonly TutorialController _tutorial;
     private readonly ISettingsStore _settingsStore;
     private readonly IStartupManager _startupManager;
+    private readonly IUpdateService _updateService;
+    private readonly Version _currentVersion;
+    private readonly Action _requestQuitForUpdate;
     private readonly RollingFileLogger _logger;
     private readonly Action<Action> _dispatchToUi;
 
     private UserSettings _settings;
     private string? _noticeMessage;
+    private UpdateReleaseInfo? _availableUpdate;
+    private string? _updatePromptMessage;
+    private bool _isCheckingForUpdates;
+    private bool _isDownloadingUpdate;
     private bool _disposed;
 
     public MainViewModel(
@@ -31,6 +39,9 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         TutorialController tutorial,
         ISettingsStore settingsStore,
         IStartupManager startupManager,
+        IUpdateService updateService,
+        Version currentVersion,
+        Action requestQuitForUpdate,
         RollingFileLogger logger,
         Action<Action> dispatchToUi,
         SettingsLoadResult initialLoad)
@@ -39,6 +50,9 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _tutorial = tutorial ?? throw new ArgumentNullException(nameof(tutorial));
         _settingsStore = settingsStore ?? throw new ArgumentNullException(nameof(settingsStore));
         _startupManager = startupManager ?? throw new ArgumentNullException(nameof(startupManager));
+        _updateService = updateService ?? throw new ArgumentNullException(nameof(updateService));
+        _currentVersion = UpdateReleaseParser.NormalizeVersion(currentVersion ?? throw new ArgumentNullException(nameof(currentVersion)));
+        _requestQuitForUpdate = requestQuitForUpdate ?? throw new ArgumentNullException(nameof(requestQuitForUpdate));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _dispatchToUi = dispatchToUi ?? throw new ArgumentNullException(nameof(dispatchToUi));
 
@@ -71,6 +85,9 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         TutorialBackCommand = new RelayCommand(TutorialBack, () => _tutorial.CanGoBack);
         TutorialNextCommand = new RelayCommand(TutorialNext);
         TutorialSkipCommand = new RelayCommand(ExitTutorial);
+        CheckForUpdatesCommand = new RelayCommand(() => _ = CheckForUpdatesAsync(silentIfUpToDateOrFailed: false), () => !_isCheckingForUpdates && !_isDownloadingUpdate);
+        InstallAvailableUpdateCommand = new RelayCommand(() => _ = InstallAvailableUpdateAsync(), () => _availableUpdate is not null && !_isDownloadingUpdate);
+        DismissAvailableUpdateCommand = new RelayCommand(DismissAvailableUpdate, () => !_isDownloadingUpdate);
 
         _stateMachine.StateChanged += OnStateChanged;
         _stateMachine.NoticeRaised += OnNoticeRaised;
@@ -91,6 +108,65 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     public ICommand TutorialBackCommand { get; }
     public ICommand TutorialNextCommand { get; }
     public ICommand TutorialSkipCommand { get; }
+    public ICommand CheckForUpdatesCommand { get; }
+    public ICommand InstallAvailableUpdateCommand { get; }
+    public ICommand DismissAvailableUpdateCommand { get; }
+
+    public string CurrentVersionText => $"v{_currentVersion.ToString(3)}";
+
+    public bool IsCheckingForUpdates
+    {
+        get => _isCheckingForUpdates;
+        private set
+        {
+            if (_isCheckingForUpdates == value)
+            {
+                return;
+            }
+
+            _isCheckingForUpdates = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(CheckUpdatesButtonText));
+            ((RelayCommand)CheckForUpdatesCommand).RaiseCanExecuteChanged();
+        }
+    }
+
+    public bool IsDownloadingUpdate
+    {
+        get => _isDownloadingUpdate;
+        private set
+        {
+            if (_isDownloadingUpdate == value)
+            {
+                return;
+            }
+
+            _isDownloadingUpdate = value;
+            OnPropertyChanged();
+            ((RelayCommand)CheckForUpdatesCommand).RaiseCanExecuteChanged();
+            ((RelayCommand)InstallAvailableUpdateCommand).RaiseCanExecuteChanged();
+            ((RelayCommand)DismissAvailableUpdateCommand).RaiseCanExecuteChanged();
+        }
+    }
+
+    public bool HasAvailableUpdate => _availableUpdate is not null;
+
+    public string? UpdatePromptMessage
+    {
+        get => _updatePromptMessage;
+        private set
+        {
+            if (_updatePromptMessage == value)
+            {
+                return;
+            }
+
+            _updatePromptMessage = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public string CheckUpdatesButtonText => _isCheckingForUpdates ? "Checking..." : "Check for updates";
 
     public AppLifecycleState CurrentState => _stateMachine.State;
 
@@ -361,7 +437,113 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         }
     }
 
-    private void DismissNotice() => NoticeMessage = null;
+    public void DismissNotice() => NoticeMessage = null;
+
+    public Task CheckForUpdatesOnStartupAsync()
+        => CheckForUpdatesAsync(silentIfUpToDateOrFailed: true);
+
+    public async Task CheckForUpdatesAsync(bool silentIfUpToDateOrFailed)
+    {
+        if (_disposed || _isCheckingForUpdates || _isDownloadingUpdate)
+        {
+            return;
+        }
+
+        _dispatchToUi(() => IsCheckingForUpdates = true);
+        UpdateCheckResult result;
+        try
+        {
+            result = await _updateService.CheckForUpdatesAsync(_currentVersion).ConfigureAwait(false);
+        }
+        finally
+        {
+            _dispatchToUi(() =>
+            {
+                if (!_disposed)
+                {
+                    IsCheckingForUpdates = false;
+                }
+            });
+        }
+
+        _dispatchToUi(() =>
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            if (result.Status == UpdateCheckStatus.UpdateAvailable && result.AvailableRelease is not null)
+            {
+                _availableUpdate = result.AvailableRelease;
+                UpdatePromptMessage = result.PlainEnglishMessage;
+                OnPropertyChanged(nameof(HasAvailableUpdate));
+                ((RelayCommand)InstallAvailableUpdateCommand).RaiseCanExecuteChanged();
+                _logger.LogInfo($"UpdateAvailable:{result.AvailableRelease.TagName}");
+            }
+            else if (!silentIfUpToDateOrFailed)
+            {
+                NoticeMessage = result.PlainEnglishMessage;
+            }
+        });
+    }
+
+    private async Task InstallAvailableUpdateAsync()
+    {
+        UpdateReleaseInfo? release = _availableUpdate;
+        if (_disposed || release is null || _isDownloadingUpdate)
+        {
+            return;
+        }
+
+        _dispatchToUi(() =>
+        {
+            IsDownloadingUpdate = true;
+            UpdatePromptMessage = $"Downloading and verifying v{release.Version.ToString(3)}...";
+        });
+
+        UpdateDownloadResult download = await _updateService.DownloadAndVerifyInstallerAsync(release)
+            .ConfigureAwait(false);
+
+        _dispatchToUi(() =>
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            IsDownloadingUpdate = false;
+            if (!download.Succeeded || string.IsNullOrWhiteSpace(download.VerifiedFilePath))
+            {
+                UpdatePromptMessage = release is not null
+                    ? $"Version v{release.Version.ToString(3)} is available (you have v{_currentVersion.ToString(3)}). Would you like to update?"
+                    : null;
+                NoticeMessage = download.PlainEnglishError
+                    ?? "Couldn't download the update right now. Please try again.";
+                _logger.LogWarning("UpdateDownloadFailed");
+                return;
+            }
+
+            if (_updateService.LaunchVerifiedInstaller(download.VerifiedFilePath))
+            {
+                _logger.LogInfo($"UpdateInstallerLaunched:{release.TagName}");
+                _requestQuitForUpdate();
+            }
+            else
+            {
+                NoticeMessage = "We downloaded the update, but couldn't start the installer. Please try again.";
+                _logger.LogWarning("UpdateLaunchFailed");
+            }
+        });
+    }
+
+    private void DismissAvailableUpdate()
+    {
+        _availableUpdate = null;
+        UpdatePromptMessage = null;
+        OnPropertyChanged(nameof(HasAvailableUpdate));
+        ((RelayCommand)InstallAvailableUpdateCommand).RaiseCanExecuteChanged();
+    }
 
     private void DismissFirstLaunchTutorial()
     {

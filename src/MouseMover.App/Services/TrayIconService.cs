@@ -35,6 +35,9 @@ public sealed class TrayIconService : IDisposable
         ToolStripMenuItem tutorialItem = new("Tutorial");
         tutorialItem.Click += (_, _) => TutorialRequested?.Invoke(this, EventArgs.Empty);
 
+        ToolStripMenuItem checkUpdatesItem = new("Check for updates");
+        checkUpdatesItem.Click += (_, _) => CheckForUpdatesRequested?.Invoke(this, EventArgs.Empty);
+
         ToolStripMenuItem quitItem = new("Quit");
         quitItem.Click += (_, _) => QuitRequested?.Invoke(this, EventArgs.Empty);
 
@@ -42,6 +45,7 @@ public sealed class TrayIconService : IDisposable
         _menu.Items.Add(_toggleItem);
         _menu.Items.Add(openItem);
         _menu.Items.Add(tutorialItem);
+        _menu.Items.Add(checkUpdatesItem);
         _menu.Items.Add(new ToolStripSeparator());
         _menu.Items.Add(quitItem);
 
@@ -59,6 +63,7 @@ public sealed class TrayIconService : IDisposable
     public event EventHandler? ToggleRequested;
     public event EventHandler? OpenRequested;
     public event EventHandler? TutorialRequested;
+    public event EventHandler? CheckForUpdatesRequested;
     public event EventHandler? QuitRequested;
 
     public void UpdateState(AppLifecycleState state)

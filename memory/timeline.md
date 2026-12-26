@@ -55,3 +55,7 @@ Append-only chronological record of project milestones, phase transitions, decis
   - Verified: `dotnet build` **0 warnings / 0 errors**, `dotnet test` **30 / 30 passed**, `dotnet list package --vulnerable --include-transitive` **0 vulnerable packages**, YAML & Inno script checks passed.
   - Updated [INDEX.md](INDEX.md) and [README.md](../README.md).
   - **Current state:** Phase 6 complete; ready for **Phase 7** (real-world Windows 10/11 & Teams validation).
+- **Scoped GitHub Releases updater & `v1.0.1` auto-release:**
+  - `v1.0.1` (custom multi-resolution Windows 11-style `MouseMover.ico`) auto-published cleanly via CI run `51893672830`.
+  - Recorded [010 — Scoped GitHub Releases Updater](decisions/010-scoped-github-releases-updater.md) amending [AGENTS.md](../AGENTS.md) §7.1/§7.3 and [003](decisions/003-security-and-privacy-invariants.md) with user approval.
+  - Added pure `UpdateModels`, `IUpdateService`, `UpdateReleaseParser` (with deterministic unit tests), `GitHubUpdateService` (HTTPS allowlist, manual redirect check, constant-time SHA-256 verification), **Check for updates** button (window + tray), and silent startup check that politely asks before updating.

@@ -42,6 +42,7 @@ This is the central hub of the repository's ever-expanding, interconnected agent
 - [007 — Windows Platform Layer & Win32 Surface Audit](decisions/007-windows-platform-layer-audit.md) — Implemented `MouseMover.Platform.Windows` (`net8.0-windows`, zero 3P NuGet deps); audited strictly 3 `System32`-locked Win32 imports (`Active`)
 - [008 — WPF Desktop App, Taskbar/Tray & Spotlight Tutorial](decisions/008-wpf-app-taskbar-tray-and-tutorial.md) — Implemented `MouseMover.App` (`asInvoker`, `PerMonitorV2`, managed PNG-in-ICO, built-in `NotifyIcon`, 5-step spotlight tutorial, zero 3P NuGet deps) (`Active`)
 - [009 — Per-User Inno Setup Installer & CI/CD Pipeline](decisions/009-per-user-installer-and-cicd-pipeline.md) — Added `installer/MouseMover.iss`, `.github/workflows/ci-release.yml`, and locked-mode `win-x64` self-contained restore (`Active`)
+- [010 — Scoped GitHub Releases Updater](decisions/010-scoped-github-releases-updater.md) — User-authorized amendment allowing read-only HTTPS update checks & SHA-256-verified installer download from GitHub Releases only; zero telemetry (`Active`)
 
 ---
 

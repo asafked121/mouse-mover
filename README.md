@@ -17,7 +17,8 @@ A super-friendly Windows 10/11 desktop utility that gently moves your mouse curs
    - **Close (`×`):** Tucks it into the **system tray** near the clock so it keeps running in the background. On Windows 11, check the little **^** arrow if you don't see it. Right-click the icon and choose **Quit** to close completely.
    - **Pin it:** Right-click the Mouse Mover icon on your taskbar and choose **Pin to taskbar** for one-click access.
 6. **Automatic yielding:** Whenever you move your mouse or type, Mouse Mover steps aside immediately and waits until you pause.
-7. **Uninstall anytime:** Open Windows **Settings → Apps → Installed apps → Mouse Mover → Uninstall**. It cleanly removes the app, shortcuts, and any startup entry, and asks whether to remove your saved settings.
+7. **Updates made easy:** Mouse Mover checks GitHub Releases quietly when it opens and politely asks if you'd like to update when a newer version is available. You can also click **Check for updates** anytime (in the main window or tray menu). Every update is checked against `SHA256SUMS.txt` before installing.
+8. **Uninstall anytime:** Open Windows **Settings → Apps → Installed apps → Mouse Mover → Uninstall**. It cleanly removes the app, shortcuts, and any startup entry, and asks whether to remove your saved settings.
 
 *(Optional integrity check)* On PowerShell, compare `Get-FileHash .\MouseMover-Setup.exe -Algorithm SHA256` against the matching line in `SHA256SUMS.txt`.
 

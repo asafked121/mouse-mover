@@ -12,6 +12,7 @@ using MouseMover.Platform.Windows.Session;
 using MouseMover.Platform.Windows.Startup;
 using MouseMover.Platform.Windows.Storage;
 using MouseMover.Platform.Windows.Timing;
+using MouseMover.Platform.Windows.Updates;
 
 namespace MouseMover.App;
 
@@ -22,6 +23,7 @@ public partial class App : System.Windows.Application
     private RollingFileLogger? _logger;
     private WindowsPowerAssertion? _powerAssertion;
     private WindowsSessionStateMonitor? _sessionMonitor;
+    private GitHubUpdateService? _updateService;
     private MouseMoverStateMachine? _stateMachine;
     private MainViewModel? _viewModel;
     private TrayIconService? _trayIcon;
@@ -69,12 +71,18 @@ public partial class App : System.Windows.Application
             _sessionMonitor,
             initialLoad.Settings);
 
+        Version appVersion = typeof(App).Assembly.GetName().Version ?? new Version(1, 0, 0);
+        _updateService = new GitHubUpdateService(appVersion);
+
         TutorialController tutorial = new();
         _viewModel = new MainViewModel(
             _stateMachine,
             tutorial,
             settingsStore,
             startupManager,
+            _updateService,
+            appVersion,
+            QuitApplication,
             _logger,
             action => Dispatcher.BeginInvoke(action),
             initialLoad);
@@ -83,6 +91,7 @@ public partial class App : System.Windows.Application
         _trayIcon.ToggleRequested += (_, _) => Dispatcher.BeginInvoke(() => _viewModel.TrayToggleCommand.Execute(null));
         _trayIcon.OpenRequested += (_, _) => Dispatcher.BeginInvoke(RestoreMainWindow);
         _trayIcon.TutorialRequested += (_, _) => Dispatcher.BeginInvoke(OpenAndStartTutorial);
+        _trayIcon.CheckForUpdatesRequested += (_, _) => Dispatcher.BeginInvoke(OpenAndCheckForUpdates);
         _trayIcon.QuitRequested += (_, _) => Dispatcher.BeginInvoke(QuitApplication);
 
         _viewModel.LifecycleStateUpdated += (_, state) => _trayIcon?.UpdateState(state);
@@ -92,6 +101,9 @@ public partial class App : System.Windows.Application
         _mainWindow = new MainWindow(_viewModel, _trayIcon, () => _isQuitting);
         MainWindow = _mainWindow;
         _mainWindow.Show();
+
+        // Silent non-blocking check on startup: asks the user only when a newer version is available.
+        _ = _viewModel.CheckForUpdatesOnStartupAsync();
     }
 
     private void RestoreMainWindow()
@@ -108,6 +120,12 @@ public partial class App : System.Windows.Application
     {
         RestoreMainWindow();
         _viewModel?.StartTutorial();
+    }
+
+    private void OpenAndCheckForUpdates()
+    {
+        RestoreMainWindow();
+        _viewModel?.CheckForUpdatesCommand.Execute(null);
     }
 
     private void QuitApplication()
@@ -142,6 +160,7 @@ public partial class App : System.Windows.Application
         _stateMachine?.Dispose();
         _powerAssertion?.Dispose();
         _sessionMonitor?.Dispose();
+        _updateService?.Dispose();
         _themeService?.Dispose();
         _singleInstance?.Dispose();
         _logger?.LogInfo("AppExited");

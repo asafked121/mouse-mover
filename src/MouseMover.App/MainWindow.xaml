@@ -100,6 +100,45 @@
           </StackPanel>
         </Border>
 
+        <!-- Plain-English update available prompt -->
+        <Border Visibility="{Binding HasAvailableUpdate, Converter={StaticResource BoolToVisibility}}"
+                Background="{DynamicResource NoticeBackgroundBrush}"
+                BorderBrush="{DynamicResource AccentBrush}"
+                BorderThickness="1.5"
+                CornerRadius="10"
+                Padding="12"
+                Margin="0,0,0,12">
+          <StackPanel>
+            <TextBlock Text="{Binding UpdatePromptMessage}"
+                       TextWrapping="Wrap"
+                       FontSize="12.5"
+                       Foreground="{DynamicResource PrimaryTextBrush}"
+                       Margin="0,0,0,8" />
+            <StackPanel Orientation="Horizontal">
+              <Button Content="Update now"
+                      Command="{Binding InstallAvailableUpdateCommand}"
+                      Padding="12,5"
+                      Margin="0,0,8,0"
+                      Background="{DynamicResource AccentBrush}"
+                      Foreground="White"
+                      BorderThickness="0"
+                      Cursor="Hand"
+                      FocusVisualStyle="{StaticResource AccessibleFocusVisual}"
+                      AutomationProperties.Name="Update now"
+                      AutomationProperties.HelpText="Downloads the verified update installer and restarts Mouse Mover." />
+              <Button Content="Not now"
+                      Command="{Binding DismissAvailableUpdateCommand}"
+                      Padding="10,5"
+                      Background="Transparent"
+                      Foreground="{DynamicResource SecondaryTextBrush}"
+                      BorderThickness="0"
+                      Cursor="Hand"
+                      FocusVisualStyle="{StaticResource AccessibleFocusVisual}"
+                      AutomationProperties.Name="Dismiss update prompt" />
+            </StackPanel>
+          </StackPanel>
+        </Border>
+
         <!-- Plain-English notice banner -->
         <Border Visibility="{Binding HasNotice, Converter={StaticResource BoolToVisibility}}"
                 Background="{DynamicResource NoticeBackgroundBrush}"
@@ -264,7 +303,30 @@
                    TextWrapping="Wrap"
                    FontSize="11.5"
                    LineHeight="17"
-                   Foreground="{DynamicResource SecondaryTextBrush}" />
+                   Foreground="{DynamicResource SecondaryTextBrush}"
+                   Margin="0,0,0,12" />
+
+        <!-- Version & Check for updates footer -->
+        <Grid>
+          <TextBlock Text="{Binding CurrentVersionText}"
+                     FontSize="11.5"
+                     VerticalAlignment="Center"
+                     Foreground="{DynamicResource SecondaryTextBrush}" />
+          <Button Content="{Binding CheckUpdatesButtonText}"
+                  Command="{Binding CheckForUpdatesCommand}"
+                  HorizontalAlignment="Right"
+                  Padding="10,4"
+                  FontSize="11.5"
+                  Background="{DynamicResource SubtleButtonBrush}"
+                  Foreground="{DynamicResource PrimaryTextBrush}"
+                  BorderBrush="{DynamicResource CardBorderBrush}"
+                  BorderThickness="1"
+                  Cursor="Hand"
+                  TabIndex="7"
+                  FocusVisualStyle="{StaticResource AccessibleFocusVisual}"
+                  AutomationProperties.Name="Check for updates"
+                  AutomationProperties.HelpText="Checks GitHub Releases for a newer version of Mouse Mover." />
+        </Grid>
       </StackPanel>
     </ScrollViewer>
 

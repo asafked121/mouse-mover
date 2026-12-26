@@ -7,6 +7,7 @@ public static class WindowsAppDataPaths
     public const string SettingsFileName = "settings.json";
     public const string LogsFolderName = "logs";
     public const string LogFileName = "mousemover.log";
+    public const string UpdatesFolderName = "updates";
 
     public static string AppDirectory
         => Path.Combine(
@@ -21,4 +22,7 @@ public static class WindowsAppDataPaths
 
     public static string LogFilePath
         => Path.Combine(LogsDirectory, LogFileName);
+
+    public static string UpdatesDirectory
+        => Path.Combine(AppDirectory, UpdatesFolderName);
 }

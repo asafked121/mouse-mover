@@ -165,8 +165,9 @@ The app must always be effortless to find and control from the **Windows Taskbar
 
 Any change violating these invariants must be rejected.
 
-### 7.1 Offline-Only & Zero Telemetry
-- **No network access whatsoever.** No `HttpClient`, sockets, DNS lookups, analytics SDKs, update pings, or remote crash-upload endpoints.
+### 7.1 Zero Telemetry & Scoped Update Checks
+- **Zero telemetry, analytics, or crash uploads.**
+- **Scoped GitHub Releases updater (user-authorized amendment — [Decision 010](memory/decisions/010-scoped-github-releases-updater.md)):** Read-only HTTPS `GET` requests are permitted **strictly** to `api.github.com`, `github.com`, `objects.githubusercontent.com`, and `release-assets.githubusercontent.com` solely to check for and download `asafked121/mouse-mover` updates, with manual redirect validation, constant-time SHA-256 verification against `SHA256SUMS.txt`, and explicit user confirmation before downloading/installing. No other network access is allowed.
 
 ### 7.2 Least Privilege
 - Application manifest **MUST** declare `requestedExecutionLevel level="asInvoker"`.
@@ -183,7 +184,7 @@ Any change violating these invariants must be rejected.
   - Reading keyboard input, clipboard contents, or mouse history.
   - Screen capture / screenshots.
   - Window-title enumeration or foreground-app snooping.
-  - Launching `cmd.exe`, `powershell.exe`, or arbitrary child processes / shells.
+  - Launching `cmd.exe`, `powershell.exe`, or arbitrary child processes / shells *(sole narrow exception: launching the SHA-256-verified `MouseMover-Setup-*.exe` inside `%LOCALAPPDATA%\MouseMover\updates\` with `UseShellExecute = false` after explicit user confirmation)*.
   - DLL injection, memory reading/writing of other processes.
   - Undocumented taskbar-pinning hacks (registry/COM/layout manipulation).
 

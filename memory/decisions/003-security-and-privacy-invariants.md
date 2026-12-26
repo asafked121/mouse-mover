@@ -10,7 +10,7 @@ Because the app simulates mouse movement, reads idle time, and ships as a downlo
 
 ## Decision
 
-1. **Offline-only & zero telemetry:** No network access whatsoever (`HttpClient`, sockets, DNS, analytics, update pings, or remote crash uploads are forbidden).
+1. **Offline-only & zero telemetry:** No network access whatsoever (`HttpClient`, sockets, DNS, analytics, update pings, or remote crash uploads are forbidden). *(Amended narrowly for read-only GitHub Releases update checks with mandatory SHA-256 verification by [010 — Scoped GitHub Releases Updater](010-scoped-github-releases-updater.md); zero telemetry/analytics remains absolute.)*
 2. **Least privilege:** Application manifest declares `requestedExecutionLevel level="asInvoker"`. Never prompt for UAC/admin; never write to `Program Files`, `Windows`, or `HKLM`. All persistent data lives under `%LOCALAPPDATA%\MouseMover\`.
 3. **Minimal, auditable Win32 API surface:**
    - **Permitted:** `SendInput` (relative `MOUSEEVENTF_MOVE` only), `GetLastInputInfo` (idle timestamp only), `SetThreadExecutionState` (sleep prevention while active).
