@@ -1,4 +1,5 @@
 import AppKit
+import Darwin
 import MouseMoverMacCore
 import SwiftUI
 
@@ -10,6 +11,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var isQuitting = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        if let oldPid = UpdateReleaseParser.parseWaitForPidArgument(CommandLine.arguments) {
+            waitForProcessExit(pid: oldPid, timeoutSeconds: 3.0)
+        }
+
         if ensureSingleInstance() == false {
             NSApp.terminate(nil)
             return
@@ -46,6 +51,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             startupManager: startupManager,
             inputSimulator: inputSimulator,
             updateService: updateService,
+            requestQuitForUpdate: { [weak self] in
+                self?.quitForUpdate()
+            },
             logger: logger,
             currentVersion: currentVersion,
             initialLoad: initialLoad
@@ -87,6 +95,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             showCloseToMenuBarTip()
         }
         return false
+    }
+
+    private func waitForProcessExit(pid: Int32, timeoutSeconds: TimeInterval) {
+        let deadline = Date().addingTimeInterval(timeoutSeconds)
+        while Date() < deadline {
+            if kill(pid, 0) != 0 {
+                return
+            }
+            Thread.sleep(forTimeInterval: 0.05)
+        }
+    }
+
+    private func quitForUpdate() {
+        isQuitting = true
+        NSApp.terminate(nil)
     }
 
     private func ensureSingleInstance() -> Bool {

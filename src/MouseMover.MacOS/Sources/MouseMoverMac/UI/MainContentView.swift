@@ -142,7 +142,7 @@ struct MainContentView: View {
                 .fixedSize(horizontal: false, vertical: true)
 
             HStack(spacing: 8) {
-                Button(viewModel.isDownloadingUpdate ? "Downloading..." : "Download & Open") {
+                Button(viewModel.isDownloadingUpdate ? "Updating..." : "Update now") {
                     Task { await viewModel.installAvailableUpdate() }
                 }
                 .buttonStyle(.borderedProminent)

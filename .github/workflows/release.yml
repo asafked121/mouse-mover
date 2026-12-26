@@ -201,8 +201,17 @@ jobs:
 
       - name: Static security invariant check (macOS)
         run: |
-          if grep -rnE "Process\(|CGEvent\.tapCreate|CGEventTapCreate|NSPasteboard|CGWindowListCreateImage|AuthorizationCreate" src/MouseMover.MacOS/Sources; then
-            echo "Error: Forbidden macOS API usage detected." >&2
+          if grep -rnE "CGEvent\.tapCreate|CGEventTapCreate|NSPasteboard|CGWindowListCreateImage|AuthorizationCreate|/bin/sh|/bin/bash|/bin/zsh|osascript" src/MouseMover.MacOS/Sources; then
+            echo "Error: Forbidden macOS API or shell usage detected." >&2
+            exit 1
+          fi
+          PROC_FILES="$(grep -rlE 'Process\(' src/MouseMover.MacOS/Sources || true)"
+          if [[ -n "$PROC_FILES" && "$PROC_FILES" != "src/MouseMover.MacOS/Sources/MouseMoverMac/Platform/GitHubUpdateService.swift" ]]; then
+            echo "Error: Unexpected Process() usage outside GitHubUpdateService.swift: $PROC_FILES" >&2
+            exit 1
+          fi
+          if grep -rnE 'executableURL\s*=' src/MouseMover.MacOS/Sources/MouseMoverMac/Platform/GitHubUpdateService.swift | grep -v '/usr/bin/hdiutil'; then
+            echo "Error: GitHubUpdateService may only invoke /usr/bin/hdiutil." >&2
             exit 1
           fi
           echo "macOS security invariant check passed."

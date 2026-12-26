@@ -81,6 +81,22 @@ public struct UpdateDownloadResult: Equatable, Sendable {
     }
 }
 
+public enum UpdateInstallOutcome: Equatable, Sendable {
+    case relaunching
+    case openedInstallerManually
+    case failed
+}
+
+public struct UpdateInstallResult: Equatable, Sendable {
+    public let outcome: UpdateInstallOutcome
+    public let plainEnglishMessage: String?
+
+    public init(outcome: UpdateInstallOutcome, plainEnglishMessage: String? = nil) {
+        self.outcome = outcome
+        self.plainEnglishMessage = plainEnglishMessage
+    }
+}
+
 /// Pure, offline parser and allowlist validator for GitHub Releases update metadata
 /// and SHA256SUMS.txt files.
 public enum UpdateReleaseParser {
@@ -293,6 +309,16 @@ public enum UpdateReleaseParser {
         }
 
         return nil
+    }
+
+    public static func parseWaitForPidArgument(_ arguments: [String]) -> Int32? {
+        guard let index = arguments.firstIndex(of: "--wait-for-pid"),
+              index + 1 < arguments.count,
+              let pid = Int32(arguments[index + 1]),
+              pid > 0 else {
+            return nil
+        }
+        return pid
     }
 
     private static func failedResult(currentVersion: SemanticVersion) -> UpdateCheckResult {

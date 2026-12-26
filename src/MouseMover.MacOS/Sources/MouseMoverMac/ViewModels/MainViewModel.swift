@@ -11,6 +11,7 @@ final class MainViewModel: ObservableObject {
     private let startupManager: StartupManagerProtocol
     private let inputSimulator: MacInputSimulator
     private let updateService: UpdateServiceProtocol
+    private let requestQuitForUpdate: () -> Void
     private let logger: RollingFileLogger
     private let currentVersion: SemanticVersion
 
@@ -39,6 +40,7 @@ final class MainViewModel: ObservableObject {
         startupManager: StartupManagerProtocol,
         inputSimulator: MacInputSimulator,
         updateService: UpdateServiceProtocol,
+        requestQuitForUpdate: @escaping () -> Void,
         logger: RollingFileLogger,
         currentVersion: SemanticVersion,
         initialLoad: SettingsLoadResult
@@ -49,6 +51,7 @@ final class MainViewModel: ObservableObject {
         self.startupManager = startupManager
         self.inputSimulator = inputSimulator
         self.updateService = updateService
+        self.requestQuitForUpdate = requestQuitForUpdate
         self.logger = logger
         self.currentVersion = currentVersion
 
@@ -331,14 +334,23 @@ final class MainViewModel: ObservableObject {
 
         let result = await updateService.downloadAndVerifyInstaller(release: release)
         if result.succeeded, let path = result.verifiedFilePath {
-            logger.info("Verified macOS update downloaded; opening DMG.")
-            if updateService.openVerifiedInstaller(at: path) {
-                noticeMessage = "Update opened! Drag Mouse Mover into Applications to finish updating."
+            logger.info("Verified macOS update downloaded; installing automatically.")
+            let installResult = await updateService.installVerifiedUpdate(at: path)
+            switch installResult.outcome {
+            case .relaunching:
+                logger.info("App bundle replaced; relaunching updated version.")
+                noticeMessage = installResult.plainEnglishMessage
                 noticeSeverity = .info
                 availableUpdate = nil
                 updatePromptMessage = nil
-            } else {
-                noticeMessage = "The update downloaded safely, but couldn't be opened automatically."
+                requestQuitForUpdate()
+            case .openedInstallerManually:
+                noticeMessage = installResult.plainEnglishMessage
+                noticeSeverity = .info
+                availableUpdate = nil
+                updatePromptMessage = nil
+            case .failed:
+                noticeMessage = installResult.plainEnglishMessage ?? "Couldn't install the update automatically."
                 noticeSeverity = .warning
             }
         } else {

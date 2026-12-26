@@ -15,7 +15,7 @@ A super-friendly desktop utility for **Windows 10/11** and **macOS 13+** that ge
    - **Close (`×`):** Hides Mouse Mover into the top-right **Menu Bar** near the clock so it keeps running. Choose **Quit** from the menu bar icon to close completely.
    - **Minimize (`−`):** Keeps Mouse Mover in your **Dock**.
    - **Keep in Dock:** Right-click the Dock icon → **Options → Keep in Dock**.
-5. **Updates made easy:** Checks GitHub Releases quietly when it opens (and via **Check for updates** in the app or menu bar), verifies `SHA256SUMS.txt` before opening the downloaded `.dmg`.
+5. **Updates made easy:** Checks GitHub Releases quietly when it opens (and via **Check for updates** in the app or menu bar). Clicking **Update now** downloads the new `.dmg`, verifies it against `SHA256SUMS.txt`, replaces `MouseMover.app` automatically, and restarts cleanly (falling back to opening the `.dmg` if run from a read-only folder).
 
 ### For Windows 10 / 11 Users (No Technical Setup Needed)
 
@@ -59,7 +59,7 @@ swift build --package-path src/MouseMover.MacOS -c release
 
 > **Windows Phase 6 Complete + Native macOS Edition Implemented**
 > - **Windows:** All 4 `.NET 8` solution projects (`Core`, `Core.Tests`, `Platform.Windows`, `App`) and the per-user Inno Setup installer ([installer/MouseMover.iss](installer/MouseMover.iss)) pass CI on `windows-latest` (**0 warnings**, **30 / 30** tests, locked `win-x64` restore, **0** vulnerable packages).
-> - **macOS:** Zero-dependency native Swift / SwiftUI app ([src/MouseMover.MacOS/](src/MouseMover.MacOS/Package.swift)) mirroring the 5-state FSM, jittered presets, 5-step spotlight tutorial, Accessibility guidance, and scoped GitHub Releases updater (**24 / 24** Swift unit tests passing, ~1.1 MB release binary), plus [installer/build-macos-dmg.sh](installer/build-macos-dmg.sh) and the 3-workflow CI/Release setup ([ci-windows.yml](.github/workflows/ci-windows.yml), [ci-macos.yml](.github/workflows/ci-macos.yml), [release.yml](.github/workflows/release.yml)).
+> - **macOS:** Zero-dependency native Swift / SwiftUI app ([src/MouseMover.MacOS/](src/MouseMover.MacOS/Package.swift)) mirroring the 5-state FSM, jittered presets, 5-step spotlight tutorial, Accessibility guidance, and scoped GitHub Releases updater (**25 / 25** Swift unit tests passing, ~1.1 MB release binary), plus [installer/build-macos-dmg.sh](installer/build-macos-dmg.sh) and the 3-workflow CI/Release setup ([ci-windows.yml](.github/workflows/ci-windows.yml), [ci-macos.yml](.github/workflows/ci-macos.yml), [release.yml](.github/workflows/release.yml)).
 
 - **Active Phase:** Phase 6 Complete (Windows & macOS) — Ready for **Phase 7** (Real-World Windows/macOS/Teams Validation)
 - **Code Gate:** Open (**Gate B** approved)

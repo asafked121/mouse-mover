@@ -130,14 +130,120 @@ final class GitHubUpdateService: NSObject, UpdateServiceProtocol {
         }
     }
 
-    func openVerifiedInstaller(at path: String) -> Bool {
+    func installVerifiedUpdate(at path: String) async -> UpdateInstallResult {
+        let fm = FileManager.default
         let candidateURL = URL(fileURLWithPath: path).standardizedFileURL
         let allowedDir = updatesDirectory.standardizedFileURL.path + "/"
         guard candidateURL.path.hasPrefix(allowedDir),
-              FileManager.default.fileExists(atPath: candidateURL.path) else {
-            return false
+              fm.fileExists(atPath: candidateURL.path) else {
+            return UpdateInstallResult(
+                outcome: .failed,
+                plainEnglishMessage: "The verified update file couldn't be found. Please try again."
+            )
         }
-        return NSWorkspace.shared.open(candidateURL)
+
+        let currentAppURL = Bundle.main.bundleURL.standardizedFileURL
+        let parentDir = currentAppURL.deletingLastPathComponent()
+        let canReplaceInPlace =
+            currentAppURL.pathExtension == "app"
+            && !currentAppURL.path.hasPrefix("/Volumes/")
+            && fm.isWritableFile(atPath: parentDir.path)
+
+        guard canReplaceInPlace else {
+            return openFallbackInstaller(candidateURL)
+        }
+
+        do {
+            try await Task.detached(priority: .userInitiated) {
+                try Self.replaceAppBundleFromVerifiedDMG(
+                    dmgURL: candidateURL,
+                    currentAppURL: currentAppURL,
+                    parentDir: parentDir
+                )
+            }.value
+
+            let config = NSWorkspace.OpenConfiguration()
+            config.createsNewApplicationInstance = true
+            config.arguments = ["--wait-for-pid", "\(ProcessInfo.processInfo.processIdentifier)"]
+            _ = try await NSWorkspace.shared.openApplication(at: currentAppURL, configuration: config)
+
+            return UpdateInstallResult(
+                outcome: .relaunching,
+                plainEnglishMessage: "Update installed! Restarting Mouse Mover..."
+            )
+        } catch {
+            return openFallbackInstaller(candidateURL)
+        }
+    }
+
+    private func openFallbackInstaller(_ dmgURL: URL) -> UpdateInstallResult {
+        if NSWorkspace.shared.open(dmgURL) {
+            return UpdateInstallResult(
+                outcome: .openedInstallerManually,
+                plainEnglishMessage:
+                    "Mouse Mover couldn't replace itself in its current folder, so we opened the update—drag Mouse Mover into Applications to finish."
+            )
+        }
+        return UpdateInstallResult(
+            outcome: .failed,
+            plainEnglishMessage: "Couldn't install the update automatically. Please try downloading it from GitHub Releases."
+        )
+    }
+
+    private static func replaceAppBundleFromVerifiedDMG(
+        dmgURL: URL,
+        currentAppURL: URL,
+        parentDir: URL
+    ) throws {
+        let fm = FileManager.default
+        let mountPoint = fm.temporaryDirectory.appendingPathComponent("MouseMover-Mount-\(UUID().uuidString)", isDirectory: true)
+        let stagedAppURL = parentDir.appendingPathComponent(".MouseMover-update-\(UUID().uuidString).app", isDirectory: true)
+        var mounted = false
+        var swapped = false
+
+        try fm.createDirectory(at: mountPoint, withIntermediateDirectories: true)
+        defer {
+            if mounted {
+                _ = try? runHdiutil(arguments: ["detach", mountPoint.path, "-quiet"])
+            }
+            try? fm.removeItem(at: mountPoint)
+            if !swapped {
+                try? fm.removeItem(at: stagedAppURL)
+            }
+        }
+
+        try runHdiutil(arguments: ["attach", dmgURL.path, "-mountpoint", mountPoint.path, "-nobrowse", "-readonly", "-quiet"])
+        mounted = true
+
+        let mountedAppURL = mountPoint.appendingPathComponent("MouseMover.app", isDirectory: true)
+        let mountedExecutable = mountedAppURL.appendingPathComponent("Contents/MacOS/MouseMover")
+        guard fm.fileExists(atPath: mountedAppURL.path),
+              fm.isExecutableFile(atPath: mountedExecutable.path) else {
+            throw CocoaError(.fileNoSuchFile)
+        }
+
+        try fm.copyItem(at: mountedAppURL, to: stagedAppURL)
+
+        try runHdiutil(arguments: ["detach", mountPoint.path, "-quiet"])
+        mounted = false
+
+        _ = try fm.replaceItemAt(currentAppURL, withItemAt: stagedAppURL)
+        swapped = true
+    }
+
+    @discardableResult
+    private static func runHdiutil(arguments: [String]) throws -> Int32 {
+        let tool = Process()
+        tool.executableURL = URL(fileURLWithPath: "/usr/bin/hdiutil")
+        tool.arguments = arguments
+        tool.standardOutput = Pipe()
+        tool.standardError = Pipe()
+        try tool.run()
+        tool.waitUntilExit()
+        guard tool.terminationStatus == 0 else {
+            throw CocoaError(.fileReadUnknown)
+        }
+        return tool.terminationStatus
     }
 
     private func fetchData(from url: URL, maxBytes: Int) async throws -> (Data, HTTPURLResponse) {

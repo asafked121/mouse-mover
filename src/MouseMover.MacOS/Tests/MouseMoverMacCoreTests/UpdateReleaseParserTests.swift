@@ -95,4 +95,13 @@ final class UpdateReleaseParserTests: XCTestCase {
         XCTAssertEqual(UpdateReleaseParser.extractExpectedSHA256(from: checksums, targetFileName: "MouseMover-macOS.dmg"), hash)
         XCTAssertNil(UpdateReleaseParser.extractExpectedSHA256(from: checksums, targetFileName: "Missing.dmg"))
     }
+
+    func testParseWaitForPidArgument() {
+        XCTAssertEqual(UpdateReleaseParser.parseWaitForPidArgument(["MouseMover", "--wait-for-pid", "12345"]), 12345)
+        XCTAssertNil(UpdateReleaseParser.parseWaitForPidArgument(["MouseMover"]))
+        XCTAssertNil(UpdateReleaseParser.parseWaitForPidArgument(["MouseMover", "--wait-for-pid"]))
+        XCTAssertNil(UpdateReleaseParser.parseWaitForPidArgument(["MouseMover", "--wait-for-pid", "0"]))
+        XCTAssertNil(UpdateReleaseParser.parseWaitForPidArgument(["MouseMover", "--wait-for-pid", "-42"]))
+        XCTAssertNil(UpdateReleaseParser.parseWaitForPidArgument(["MouseMover", "--wait-for-pid", "abc"]))
+    }
 }

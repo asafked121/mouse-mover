@@ -25,7 +25,7 @@ The user selected **Native Swift / SwiftUI**.
      - Thin platform adapters using only documented macOS frameworks: `CoreGraphics` (`CGEvent` `.mouseMoved`, `CGEventSource.secondsSinceLastEventType`), `IOKit` (`IOPMAssertionCreateWithName` display sleep prevention), `DistributedNotificationCenter` (`com.apple.screenIsLocked` / `Unlocked`), `ServiceManagement` (`SMAppService.mainApp` opt-in Login Item), `CryptoKit` (SHA-256 verification), and `ApplicationServices` (`AXIsProcessTrusted` / `AXIsProcessTrustedWithOptions` for one-time Accessibility guidance).
      - SwiftUI main window (light/dark adaptive, VoiceOver accessibility labels, Accessibility permission banner, first-launch banner, update banner, and 5-step interactive spotlight overlay) paired with an `NSStatusBar` Menu Bar icon (`AppDelegate`).
      - Privacy-safe rolling log file under `~/Library/Logs/MouseMover/` (512 KB cap); settings and verified updates under `~/Library/Application Support/MouseMover/`.
-   - `MouseMoverMacCoreTests` (24 deterministic XCTest unit tests with fakes, passing 24/24 with 0 warnings).
+   - `MouseMoverMacCoreTests` (25 deterministic XCTest unit tests with fakes, passing 25/25 with 0 warnings).
 2. **Packaging (`installer/build-macos-dmg.sh`):**
    - Zero external binary assets: generates `AppIcon.icns` programmatically via headless-safe `CoreGraphics` + `ImageIO` + `iconutil`.
    - Strips extended attributes (`xattr -cr`) before `codesign`, supports ad-hoc signing locally and Developer ID identity via `MACOS_CODESIGN_IDENTITY`, produces `MouseMover-macOS.dmg` with an `/Applications` symlink and `SHA256SUMS.txt`.
@@ -37,7 +37,7 @@ The user selected **Native Swift / SwiftUI**.
 
 ## Security & Privacy Parity
 
-- **Zero telemetry:** Same scoped GitHub Releases-only HTTPS `GET` policy with manual redirect validation (`URLSessionTaskDelegate`) and constant-time SHA-256 verification before opening a verified `.dmg`.
+- **Zero telemetry:** Same scoped GitHub Releases-only HTTPS `GET` policy with manual redirect validation (`URLSessionTaskDelegate`) and constant-time SHA-256 verification before mounting a verified `.dmg` via `/usr/bin/hdiutil` (no shell), atomically replacing the app bundle, and relaunching with `--wait-for-pid` (falling back to opening the `.dmg` in Finder if not writable).
 - **Least privilege:** No sudo, no admin prompt, no global keyboard hooks, no event taps, no clipboard/screen capture, and no forced Dock pinning (1-step **Keep in Dock** tip inside the tutorial).
 - **Zero third-party dependencies:** 100% Apple system frameworks and Swift standard library.
 

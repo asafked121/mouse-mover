@@ -57,5 +57,5 @@ public protocol StartupManagerProtocol: AnyObject {
 public protocol UpdateServiceProtocol: AnyObject {
     func checkForUpdates(currentVersion: SemanticVersion) async -> UpdateCheckResult
     func downloadAndVerifyInstaller(release: UpdateReleaseInfo) async -> UpdateDownloadResult
-    func openVerifiedInstaller(at path: String) -> Bool
+    func installVerifiedUpdate(at path: String) async -> UpdateInstallResult
 }
